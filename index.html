@@ -3,7 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>JetSim Jetson Nano bench</title>
+<title>Jetson Nano Simulator Online · JetSim</title>
+<meta name="description" content="Free online NVIDIA Jetson Nano simulator in your browser. Practise Jetson.GPIO, I2C, CAN bus, PWM, nvpmodel and tegrastats, use Ubuntu and Windows SSH desktops, and run an ADAS AEB demo with guided labs. No board needed.">
+<meta name="keywords" content="Jetson Nano simulator, NVIDIA Jetson emulator, virtual Jetson Nano, Jetson.GPIO tutorial, Jetson Nano GPIO pinout, Jetson Nano without hardware, embedded Linux training, CAN bus simulator, SocketCAN, I2C tutorial, ADAS AEB demo, software-defined vehicle, edge AI learning">
+<meta name="author" content="James Garapati">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://jamesembeddedsystems02-star.github.io/jetson-nano-virtual-Simulator-/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="JetSim: Jetson Nano simulator online">
+<meta property="og:description" content="Free online NVIDIA Jetson Nano simulator in your browser. Practise Jetson.GPIO, I2C, CAN bus, PWM, nvpmodel and tegrastats, use Ubuntu and Windows SSH desktops, and run an ADAS AEB demo with guided labs. No board needed.">
+<meta property="og:url" content="https://jamesembeddedsystems02-star.github.io/jetson-nano-virtual-Simulator-/">
+<meta property="og:image" content="https://jamesembeddedsystems02-star.github.io/jetson-nano-virtual-Simulator-/docs/images/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="JetSim: Jetson Nano simulator online">
+<meta name="twitter:description" content="Free online NVIDIA Jetson Nano simulator in your browser. Practise Jetson.GPIO, I2C, CAN bus, PWM, nvpmodel and tegrastats, use Ubuntu and Windows SSH desktops, and run an ADAS AEB demo with guided labs. No board needed.">
+<meta name="twitter:image" content="https://jamesembeddedsystems02-star.github.io/jetson-nano-virtual-Simulator-/docs/images/social-preview.png">
+<meta name="theme-color" content="#153526">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"JetSim: Jetson Nano virtual simulator","applicationCategory":"EducationalApplication","operatingSystem":"Any (web browser)","url":"https://jamesembeddedsystems02-star.github.io/jetson-nano-virtual-Simulator-/","description":"Free online NVIDIA Jetson Nano simulator in your browser. Practise Jetson.GPIO, I2C, CAN bus, PWM, nvpmodel and tegrastats, use Ubuntu and Windows SSH desktops, and run an ADAS AEB demo with guided labs. No board needed.","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"James Garapati"},"codeRepository":"https://github.com/jamesembeddedsystems02-star/jetson-nano-virtual-Simulator-","keywords":"Jetson Nano, simulator, GPIO, I2C, CAN bus, ADAS, embedded Linux"}</script>
 <meta name="claude:search" content="A browser-based virtual Jetson Nano developer kit. Tap pins on the 40-pin J41 header, type Jetson.GPIO, i2cdetect, candump, cansend, tegrastats and nvpmodel commands in a terminal, work in a simulated Ubuntu desktop on the Jetson or a Windows host PC connected over SSH, each with draggable terminal, jtop performance-level, script editor and camera windows, and run an emergency-braking camera scenario with simulated CAN, I2C sensors, a GPS UART and a power and thermal model with fault injection. Looks like an embedded engineering workbench with a green circuit board, a dark terminal and live bus traces. Also called a hardware simulator, digital twin or virtual HIL bench.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -46,6 +62,8 @@ th{font-weight:600;color:var(--mu);font-size:13px}
 .top button.on{background:var(--acc);color:#0b1a00}
 .chip{font-family:var(--mono);font-size:14px;padding:10px 12px;border-radius:10px;background:#0e281c;border:1px solid #2e5944;white-space:nowrap}
 .chip.hot{border-color:var(--hot);color:#ffb3b3}
+.lk{color:#e8f2ea;text-decoration:none;font-family:'Red Hat Text',sans-serif;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+.lk:hover{border-color:var(--acc)}
 </style>
 <div class="wrap">
   <div>
@@ -58,11 +76,57 @@ th{font-weight:600;color:var(--mu);font-size:13px}
     <span class="chip" id="clk">t 00:00.0</span>
     <span class="chip" id="pmChip">MAXN 10W</span>
     <span class="chip" id="tChip">CPU 38.0 °C</span>
+    <a class="chip lk" href="#labs">Labs</a><a class="chip lk" href="#help">Help</a>
   </div>
 </div>
 </header>
 
 <main>
+<section class="band" id="labs" style="padding-bottom:0">
+<style>
+.lg{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:920px){.lg{grid-template-columns:minmax(0,1fr)}#labList{display:flex;overflow-x:auto;gap:8px;padding-bottom:4px}#labList button{flex:0 0 220px}}
+#labList{display:grid;gap:6px}
+#labList button{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;min-height:52px;padding:8px 12px;font-size:15px}
+#labList button small{color:var(--mu);font-family:var(--mono);font-size:13px}
+#labList button i{position:absolute;left:0;bottom:0;height:3px;background:var(--acc)}
+#labList button.cur{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+#labList button.ok small{color:var(--ai);font-weight:600}
+#labBody h3{font-size:clamp(20px,2.2vw,26px)}
+#labBody .goal{font-weight:600;margin:8px 0 4px}
+#labBody>p.mu{margin:0 0 12px;max-width:72ch}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start}
+.steps p{margin:2px 0}
+.ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--ln);margin-top:2px;position:relative}
+.steps li.ok .ck{background:var(--acc);border-color:var(--acc)}
+.steps li.ok .ck::after{content:'';position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid #0b1a00;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.steps li.ok>div>p:first-child{color:var(--mu)}
+.tryr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.tryr code{font:13px var(--mono);background:light-dark(#f2f5f1,#0d1411);border:1px solid var(--ln);border-radius:8px;padding:6px 8px;overflow-wrap:anywhere}
+.tryr button,.tryr a{min-height:36px;font-size:14px}
+.tryr a{display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--ln);border-radius:10px;color:var(--ai);text-decoration:none;font-weight:600}
+.hint{font-size:14px;color:var(--mu)}
+.quiz{margin-top:16px;padding:14px;border-radius:12px;background:light-dark(#f1f6ec,#101a12);border:1px solid var(--ln)}
+.quiz p{margin:6px 0}
+.qo{display:flex;flex-wrap:wrap;gap:8px}
+.qo button{text-align:left;min-height:44px;height:auto;padding:8px 12px}
+.qo button.right{background:var(--acc);border-color:var(--acc);color:#0b1a00;font-weight:600}
+.qo button.wrong{border-color:var(--hot);color:var(--hot)}
+.fb{font-size:15px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#lToast{min-height:24px;margin:10px 0 0;color:var(--ai);font-weight:600}
+</style>
+<div class="wrap">
+  <div class="hd"><h2>Guided labs</h2><span class="mu sm" id="lpTot">0 of 8 labs complete</span></div>
+  <div class="lg">
+    <nav id="labList" aria-label="Labs"></nav>
+    <article class="pn" id="labBody" aria-live="polite"></article>
+  </div>
+  <p class="mu sm" style="margin:8px 0 0">Steps tick themselves when you do them anywhere on the page. Progress stays in this browser.</p>
+</div>
+</section>
+
 <section class="band" id="bench">
 <style>
 .g2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
@@ -131,7 +195,7 @@ th{font-weight:600;color:var(--mu);font-size:13px}
     <div id="insp"></div>
     <div class="hn">
       <div class="hc"><b>Red LED · pin 12</b><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle id="ledC" cx="22" cy="22" r="14" fill="#4a1d1d" stroke="#2a0d0d" stroke-width="2"/></svg><span id="ledS">off</span></div>
-      <div class="hc"><b>Push button · pin 18</b><button id="btnP" aria-pressed="false">Hold to press</button><span id="btnS">released · reads HIGH</span></div>
+      <div class="hc"><b>Push button · pin 18</b><button id="btnP" aria-pressed="false">Hold to press</button><button id="btnL" aria-pressed="false" style="width:100%">Latch pressed</button><span id="btnS">released · reads HIGH</span></div>
       <div class="hc"><b>Servo · pin 33 PWM</b><svg width="88" height="50" viewBox="0 0 88 50" aria-hidden="true"><path d="M8 44A36 36 0 0 1 80 44" fill="none" stroke="var(--ln)" stroke-width="6"/><line id="srvN" x1="44" y1="44" x2="44" y2="12" stroke="var(--ai)" stroke-width="4" stroke-linecap="round"/><circle cx="44" cy="44" r="5" fill="var(--ink)"/></svg><span id="srvS">idle</span></div>
       <div class="hc"><b>MCP2515 · SPI0</b><span id="canS">can0 ERROR-ACTIVE · 500 kbit/s</span><span>INT on pin 31</span></div>
     </div>
@@ -389,6 +453,32 @@ BO_ 496 BrakeRequest: 4 JETSON
   </div>
 </div>
 </section>
+
+<section class="band" id="help">
+<style>
+.hs{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+#hq{flex:1 1 280px;min-height:44px;border:1px solid var(--ln);border-radius:10px;background:var(--pn);padding:0 12px}
+.g6{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+.fg{display:grid;gap:8px}
+.fg div{border:1px solid var(--ln);border-radius:12px;padding:10px 12px;background:var(--pn)}
+.fg b{display:block}.fg p{margin:4px 0 6px;font-size:14px;color:var(--mu)}
+.fg a{color:var(--ai);font-weight:600;font-size:14px;text-decoration:none}
+.cr2 td:first-child{font-family:var(--mono);font-size:13px;white-space:normal;overflow-wrap:anywhere;min-width:150px}
+.cr2 td{white-space:normal;vertical-align:top}
+.cr2 button{min-height:36px;font-size:13px;padding:0 10px}
+#gl{margin:0}#gl dt{font-weight:600;margin-top:10px}#gl dd{margin:2px 0 0;color:var(--mu);font-size:14px}
+.none{color:var(--mu);font-size:14px}
+</style>
+<div class="wrap">
+  <div class="hd"><h2>Learner help</h2><span class="mu sm">Feature guide, command reference and glossary</span></div>
+  <div class="hs"><input id="hq" type="search" placeholder="Search help, e.g. PWM, bus-off, nvpmodel" aria-label="Search help"><span class="mu sm" id="hn"></span></div>
+  <div class="g6">
+    <div><h3 style="margin-bottom:8px">Feature guide</h3><div class="fg" id="fg"></div></div>
+    <div><h3 style="margin-bottom:8px">Command reference</h3><div class="scroll"><table class="cr2"><thead><tr><th>Command</th><th>What it does</th><th></th></tr></thead><tbody id="crT"></tbody></table></div></div>
+    <div><h3 style="margin-bottom:8px">Glossary</h3><dl id="gl"></dl></div>
+  </div>
+</div>
+</section>
 </main>
 
 <script>
@@ -424,6 +514,9 @@ const S={t:0,run:true,spd:1,pm:0,clocks:false,fan:true,amb:30,temp:38,thr:false,
 
 let out=$('out');
 function withOut(el,f){const prev=out;out=el;try{f()}finally{out=prev}}
+S.evs=new Set();S.learnOn=false;
+const ev=k=>{if(S.learnOn&&!S.evs.has(k)){S.evs.add(k);S.lrn=true}};
+const E=k=>S.evs.has(k);
 function print(s,c){const d=document.createElement('div');if(c)d.className=c;d.textContent=s;out.appendChild(d);while(out.childElementCount>500)out.firstChild.remove();out.scrollTop=out.scrollHeight}
 function logEv(m,c){S.log.unshift({t:S.t,m,c:c||''});S.log.length=Math.min(S.log.length,40);rLog()}
 const tm=t=>{const m=Math.floor(t/60),s=t-m*60;return `${String(m).padStart(2,'0')}:${s.toFixed(1).padStart(4,'0')}`};
@@ -445,18 +538,18 @@ function gSetup(ch,dir,init){const b=chk(ch);if(!b)return;const p=pin(b);
 function gOut(ch,v){const b=chk(ch);if(!b)return;const p=pin(b);
  if(p.mode!=='out'&&p.mode!=='pwm'){print('RuntimeError: The GPIO channel has not been set up as an OUTPUT','e');return}
  if(p.mode==='pwm'){print('RuntimeError: Channel is in use by PWM; call stop() first','e');return}
- p.v=v;if(b===18&&v&&S.btn)logEv('Contention on pin 18: output HIGH while the button pulls it to GND','e');S.dirty=true}
+ p.v=v;if(b===12){if(!v)ev('led0');else if(E('led0'))ev('led1after')}if(b===18&&v&&S.btn)logEv('Contention on pin 18: output HIGH while the button pulls it to GND','e');S.dirty=true}
 function gIn(ch){const b=chk(ch);if(!b)return;const p=pin(b);
  if(!p.mode){print('RuntimeError: You must setup() the GPIO channel first','e');return}
- print(String(p.mode==='in'?readIn(b):p.v))}
+ const iv=p.mode==='in'?readIn(b):p.v;if(b===18&&p.mode==='in')ev(iv===0?'in18_0':E('in18_0')?'in18_1after0':'in18_1');print(String(iv))}
 function gPwm(name,ch,f){const b=chk(ch);if(!b)return;const p=pin(b);
  if(!PWMOK.includes(b)){print(`ValueError: Channel ${ch} is not a PWM`,'e');return}
  if(p.mode!=='out'){print('RuntimeError: You must setup() the GPIO channel as an output first','e');return}
  S.pwms[name]=b;p.freq=f;S.dirty=true}
 function pwmDuty(name,d){const b=S.pwms[name];if(!b){print(`NameError: name '${name}' is not defined`,'e');return}
  if(d<0||d>100){print('ValueError: dutycycle must have a value from 0.0 to 100.0','e');return}
- const p=pin(b);p.mode='pwm';p.duty=d;S.dirty=true}
-function pwmStop(name){const b=S.pwms[name];if(!b){print(`NameError: name '${name}' is not defined`,'e');return}const p=pin(b);p.mode='out';p.duty=0;p.v=0;S.dirty=true}
+ const p=pin(b);p.mode='pwm';p.duty=d;if(b===33){if(d>=12)ev('servo180');if(d<=3)ev('servo0')}S.dirty=true}
+function pwmStop(name){const b=S.pwms[name];if(!b){print(`NameError: name '${name}' is not defined`,'e');return}const p=pin(b);p.mode='out';p.duty=0;p.v=0;if(b===33)ev('pwmstop');S.dirty=true}
 function gClean(){P.forEach(p=>{if(p.t==='gpio'){p.mode=null;p.v=0;p.duty=0}});S.pwms={};S.gmode=null;S.dirty=true}
 
 /* ---------- I2C ---------- */
@@ -488,7 +581,7 @@ function step(dt){
  const sum=S.cpu.filter(c=>c>=0).reduce((a,b)=>a+b,0),fk=S.clocks?1.15:1,cap=S.pm===0?1:0.62;
  S.rails.cpu=sum/100*560*fk*cap+120;S.rails.gpu=S.gpu/100*3300*fk*cap+80;S.rails.in=1250+S.rails.cpu+S.rails.gpu;S.pwr=S.rails.in/1000;
  S.temp+=dt/40*(S.amb+S.pwr*(S.fan?3:6.6)-S.temp);
- const was=S.thr;S.thr=S.temp>85;if(S.thr!==was)logEv(S.thr?'Thermal throttling: CPU above 85 °C, clocks reduced':'Thermal throttling cleared',S.thr?'w':'g');
+ const was=S.thr;S.thr=S.temp>85;if(S.thr)ev('thr');if(S.thr!==was)logEv(S.thr?'Thermal throttling: CPU above 85 °C, clocks reduced':'Thermal throttling cleared',S.thr?'w':'g');
  vehicle(dt);adas();bus();
  if((S.crashed||S.stopped)&&S.endT==null)S.endT=S.t;
  if(S.endT!=null&&S.t-S.endT>6){logEv('Scenario auto-restarts 6 s after it ends');reset()}
@@ -499,8 +592,8 @@ function vehicle(dt){
  const e=S.ego,o=S.obs,ext=S.t<S.extUntil?S.extBrake:0,dc=Math.max(S.brake,ext);
  const a=dc>0?-dc:clamp((S.setKph/3.6-e.v)*0.8,-2,1.5);
  e.v=Math.max(0,e.v+a*dt);S.acc=a;e.x+=e.v*dt;o.d-=(e.v-o.v)*dt;
- if(o.d<=0.5){S.crashed=true;o.d=0.5;e.v=0;S.acc=0;logEv(`Collision with the ${o.type==='ped'?'pedestrian':'car'} at ${(S.impact||0).toFixed(0)} km/h`,'e')}
- else if(e.v<0.05&&dc>0&&o.v===0){S.stopped=true;e.v=0;S.acc=0;logEv(`Stopped ${o.d.toFixed(1)} m short of the obstacle`,'g')}
+ if(o.d<=0.5){ev(S.faults.lens?'crashLens':'crash');if(S.scen==='ped'&&S.setKph>=90)ev('ped90');S.crashed=true;o.d=0.5;e.v=0;S.acc=0;logEv(`Collision with the ${o.type==='ped'?'pedestrian':'car'} at ${(S.impact||0).toFixed(0)} km/h`,'e')}
+ else if(e.v<0.05&&dc>0&&o.v===0){ev('stopped');if(S.scen==='ped'&&S.setKph>=90)ev('ped90');S.stopped=true;e.v=0;S.acc=0;logEv(`Stopped ${o.d.toFixed(1)} m short of the obstacle`,'g')}
  S.impact=e.v*3.6}
 function adas(){
  const D=S.det;
@@ -561,6 +654,7 @@ Shell:
 function run(line,pre='$ '){
  const L=line.trim();if(!L)return;
  if(pre!==null){print(pre+L,'c');S.cmdHist.push(L);if(S.cmdHist.length>60)S.cmdHist.shift();S.hi=S.cmdHist.length}
+ [[/^GPIO\.setmode\(\s*GPIO\.BOARD/,'setmode'],[/^GPIO\.setup\(\s*12\s*,\s*GPIO\.OUT/,'setup12out'],[/^GPIO\.setup\(\s*18\s*,\s*GPIO\.IN/,'setup18in'],[/^i2cdetect\b.*\s1$/,'i2cdetect1'],[/^tegrastats/,'tegrastats'],[/^ip\b.*can0/,'iplink'],[/^candump\s+can0$/,'candump']].forEach(([r,k])=>{if(r.test(L))ev(k)});
  let m;
  if(L==='help')return print(HELP);
  if(L==='clear'){out.textContent='';return}
@@ -587,7 +681,7 @@ function run(line,pre='$ '){
    if(isNaN(bus)||isNaN(ad))return print('Usage: i2cget -y I2CBUS CHIP-ADDRESS [DATA-ADDRESS [MODE]]','e');
    if(bus!==0&&bus!==1)return print(`Error: Could not open file \`/dev/i2c-${bus}'`,'e');
    if(!i2cDev(bus,ad))return print('Error: Read failed','e');
-   const v=i2cRead(bus,ad,rg);return print('0x'+(w?hx(v&0xFFFF,4):hx(v&255)).toLowerCase())}
+   const v=i2cRead(bus,ad,rg);if(bus===1&&ad===0x68&&rg===0x75)ev('whoami');if(bus===1&&ad===0x40&&rg===0xFE&&w)ev('ina');return print('0x'+(w?hx(v&0xFFFF,4):hx(v&255)).toLowerCase())}
   case 'candump':{if(S.faults.busoff)print('can0: bus-off, no frames (ip link shows BUS-OFF)','w');
    const ni=a.indexOf('-n');if(ni>0){const n=+a[ni+1]||10;S.can.slice(-n).forEach(f=>print(`  can0  ${hx(f.id,3)}   [${f.data.length}]  ${f.data.map(b=>hx(b)).join(' ')}`));return}
    S.dump=true;S.dumpOut=out;$('stopB').style.display='inline-block';return print('(live, press Ctrl+C or tap the Ctrl+C button to stop)','g')}
@@ -595,7 +689,7 @@ function run(line,pre='$ '){
    if(a[1]!=='can0'||!fm||fm[2].length%2)return print('Usage: cansend can0 <id>#<data>   e.g. cansend can0 1F0#013C','e');
    if(S.faults.busoff)return print('write: No buffer space available','e');
    const id=parseInt(fm[1],16),data=(fm[2].match(/../g)||[]).map(h=>parseInt(h,16));tx(id,'Tx',data);
-   if(id===0x1F0&&data[0]===1){S.extBrake=(data[1]||0)/10;S.extUntil=S.t+1;logEv(`External BrakeRequest ${S.extBrake.toFixed(1)} m/s² via cansend (1 s timeout)`,'w')}
+   if(id===0x1F0&&data[0]===1){ev('cansend1F0');S.extBrake=(data[1]||0)/10;S.extUntil=S.t+1;logEv(`External BrakeRequest ${S.extBrake.toFixed(1)} m/s² via cansend (1 s timeout)`,'w')}
    return}
   case 'ip':{if(!L.includes('can0'))return print('Only can0 is simulated: ip -details link show can0','w');
    return print(`3: can0: <NOARP,UP,LOWER_UP,ECHO> mtu 16 qdisc pfifo_fast state UP mode DEFAULT group default qlen 10\n    link/can  promiscuity 0\n    can state ${S.faults.busoff?'BUS-OFF':'ERROR-ACTIVE'} (berr-counter tx ${S.faults.busoff?256:0} rx 0) restart-ms 0\n    bitrate 500000 sample-point 0.875\n    mcp251x: tseg1 2..16 tseg2 2..8 sjw 1..4 brp 1..64 brp-inc 1\n    clock 8000000`)}
@@ -623,10 +717,10 @@ function run(line,pre='$ '){
   case 'sudo':return run(a.slice(1).join(' '),null);
  }
  print(`bash: ${a[0]}: command not found (type help)`,'e')}
-function stopDump(){if(!S.dump)return;S.dump=false;$('stopB').style.display='none';withOut(S.dumpOut||$('out'),()=>print('^C','w'))}
+function stopDump(){if(!S.dump)return;S.dump=false;ev('dumpstop');$('stopB').style.display='none';withOut(S.dumpOut||$('out'),()=>print('^C','w'))}
 
 /* ---------- setters ---------- */
-function setPm(v){S.pm=v;$('pm').value=v;logEv(`nvpmodel: mode ${v} (${v===0?'MAXN 10W, 4 cores':'5W, 2 cores'})`);if(document.activeElement!==$('cmd'))0;print(`NVPM: power mode ${v===0?'MAXN':'5W'} set`,'g')}
+function setPm(v){S.pm=v;if(v===1)ev('pm1');$('pm').value=v;logEv(`nvpmodel: mode ${v} (${v===0?'MAXN 10W, 4 cores':'5W, 2 cores'})`);if(document.activeElement!==$('cmd'))0;print(`NVPM: power mode ${v===0?'MAXN':'5W'} set`,'g')}
 function setClocks(v){S.clocks=v;$('jcB').classList.toggle('on',v);$('jcB').setAttribute('aria-pressed',v);$('jcB').textContent=v?'jetson_clocks on':'jetson_clocks off';logEv(v?'jetson_clocks: clocks locked at maximum':'jetson_clocks restored: dynamic clocks')}
 function setFan(v){S.fan=v;$('fanB').classList.toggle('on',v);$('fanB').setAttribute('aria-pressed',v);$('fanB').textContent=v?'Fan on':'Fan off';drawFan();logEv(v?'Fan PWM 255':'Fan PWM 0, passive cooling only',v?'':'w')}
 function setAdas(v){S.adas=v;$('adasB').classList.toggle('on',v);$('adasB').setAttribute('aria-pressed',v);$('adasB').textContent=v?'ADAS app running':'ADAS app stopped';logEv(v?'adas.service started':'adas.service stopped: no AEB',v?'':'w')}
@@ -678,8 +772,9 @@ function rAll(){rPins();rInsp();rHarn();S.dirty=false}
 
 const bp=$('btnP');
 const press=v=>{if(S.btn===v)return;S.btn=v;bp.classList.toggle('on',v);bp.setAttribute('aria-pressed',v);if(v&&pin(18).mode==='out'&&pin(18).v)logEv('Contention on pin 18: output HIGH while the button pulls it to GND','e');S.dirty=true};
-bp.addEventListener('pointerdown',e=>{e.preventDefault();press(true)});['pointerup','pointerleave','pointercancel'].forEach(t=>bp.addEventListener(t,()=>press(false)));
-bp.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();press(true)}});bp.addEventListener('keyup',()=>press(false));
+bp.addEventListener('pointerdown',e=>{e.preventDefault();press(true)});['pointerup','pointerleave','pointercancel'].forEach(t=>bp.addEventListener(t,()=>{if(!S.latch)press(false)}));
+$('btnL').addEventListener('click',()=>{S.latch=!S.latch;$('btnL').classList.toggle('on',S.latch);$('btnL').setAttribute('aria-pressed',S.latch);press(S.latch)});
+bp.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();press(true)}});bp.addEventListener('keyup',()=>{if(!S.latch)press(false)});
 
 /* ---------- camera ---------- */
 const cv=$('cam'),cx=cv.getContext('2d');
@@ -804,7 +899,7 @@ print(GPIO.input(18))
 `;
 function focusW(d){d.style.zIndex=++WM.z}
 function updRun(os){const bar=$(os==='ub'?'ubDock':'wIcons');bar.querySelectorAll('[data-app]').forEach(b=>b.classList.toggle('run',!D[os].wins[b.dataset.app].classList.contains('hide')))}
-function openApp(os,k){if(os!==S.os)setOS(os);const d=D[os].wins[k];d.classList.remove('hide');focusW(d);fit(os);updRun(os);if(k==='term')setTimeout(()=>T[os].inp.focus({preventScroll:true}),0)}
+function openApp(os,k){ev(`open_${k}_${os}`);if(os!==S.os)setOS(os);const d=D[os].wins[k];d.classList.remove('hide');focusW(d);fit(os);updRun(os);if(k==='term')setTimeout(()=>T[os].inp.focus({preventScroll:true}),0)}
 function toggleApp(os,k){const d=D[os].wins[k];if(d.classList.contains('hide'))return openApp(os,k);if(+d.style.zIndex===WM.z){d.classList.add('hide');updRun(os)}else openApp(os,k)}
 function mkWin(os,k,title,x,y,w,h,content,open){
  const area=D[os].area,d=document.createElement('div');d.className='wn'+(open?'':' hide');
@@ -839,7 +934,7 @@ function mkTerm(os){
  const w=document.createElement('div');w.className='tm';
  w.innerHTML=`<div class="to" role="log"></div><form autocomplete="off"><span class="pp">jetson@nano-sim:~$</span><input aria-label="Command, ${os==='ub'?'Ubuntu':'Windows'} terminal" autocapitalize="off" spellcheck="false"></form>`;
  const o=w.querySelector('.to'),inp=w.querySelector('input');let hi=0;
- w.querySelector('form').addEventListener('submit',e=>{e.preventDefault();S.cur=os;const v=inp.value;inp.value='';withOut(o,()=>run(v));hi=S.cmdHist.length;if(S.dirty)rAll()});
+ w.querySelector('form').addEventListener('submit',e=>{e.preventDefault();S.cur=os;if(os==='w'&&inp.value.trim())ev('winCmd');const v=inp.value;inp.value='';withOut(o,()=>run(v));hi=S.cmdHist.length;if(S.dirty)rAll()});
  inp.addEventListener('focus',()=>{hi=S.cmdHist.length});
  inp.addEventListener('keydown',e=>{
   if(e.ctrlKey&&(e.key==='c'||e.key==='C')){e.preventDefault();if(S.dump)stopDump();else if(S.scriptRun)S.scriptStop=true;return}
@@ -898,7 +993,7 @@ async function runScript(src,os){
   if(o.querySelectorAll('.e').length>n0){withOut(o,()=>print(`  Traceback: File "blink.py", line ${st.n}, in <module>`,'e'));ok=false;break}
   await new Promise(r=>setTimeout(r,20))}
  withOut(o,()=>print(S.scriptStop?'KeyboardInterrupt':ok?'Process finished with exit code 0':'Process finished with exit code 1',S.scriptStop||!ok?'w':'g'));
- S.scriptRun=false;btns.forEach(b=>b.textContent='Run on Jetson')}
+ if(ok&&!S.scriptStop)ev('script');S.scriptRun=false;btns.forEach(b=>b.textContent='Run on Jetson')}
 function buildDesk(os){
  D[os].area=$(os==='ub'?'ubArea':'wArea');
  const L=os==='ub'?{term:[16,16,540,310,1],perf:[572,16,520,500,1],ed:[16,342,540,300,1],cam:[300,110,520,330,0]}:{term:[24,20,600,350,1],perf:[640,24,500,500,1],ed:[70,230,560,320,0],cam:[380,90,540,350,0]};
@@ -940,6 +1035,132 @@ $('ubMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 document.addEventListener('click',e=>{if(!e.target.closest('#ubMenu')&&!$('ubMenu').hidden){$('ubMenu').hidden=true;$('ubPm').setAttribute('aria-expanded','false')}});
 const roDesk=new ResizeObserver(()=>{fit('ub');fit('w')});roDesk.observe($('scrU'));roDesk.observe($('scrW'));
 
+/* ---------- guided labs ---------- */
+const LABS=[
+{id:'blink',n:'First light: blink an LED',goal:'Drive pin 12 as a GPIO output and switch the LED off and on.',
+ bg:'Jetson.GPIO follows the RPi.GPIO API. Pick a numbering mode once, set the pin direction, then drive it. BOARD numbers are physical header positions, so pin 12 is the sixth pin on the outer row.',
+ steps:[{id:'mode',t:'Select BOARD numbering.',try:'GPIO.setmode(GPIO.BOARD)',c:()=>E('setmode')&&S.gmode==='BOARD'},
+  {id:'out',t:'Set pin 12 as an output.',try:'GPIO.setup(12, GPIO.OUT)',c:()=>E('setup12out')&&pin(12).mode==='out'},
+  {id:'off',t:'Turn the LED off and watch the LED card under the board.',try:'GPIO.output(12, GPIO.LOW)',c:()=>E('led0')},
+  {id:'on',t:'Turn it back on.',try:'GPIO.output(12, GPIO.HIGH)',c:()=>E('led1after')}],
+ q:{q:'Which call raises an error if GPIO.setmode() was never called?',o:['GPIO.setup(12, GPIO.OUT)','import Jetson.GPIO as GPIO','tegrastats'],a:0,e:'setup() must know whether 12 is a physical pin (BOARD) or a BCM number, so it raises ValueError until a mode is set.'}},
+{id:'button',n:'Read a push button',goal:'Configure pin 18 as an input and read the button pressed and released.',
+ bg:'The button pulls pin 18 to GND. A 10 kΩ pull-up keeps it at 3.3 V otherwise, so the logic is inverted: released reads 1, pressed reads 0.',
+ steps:[{id:'in',t:'Set pin 18 as an input.',try:'GPIO.setup(18, GPIO.IN)',c:()=>E('setup18in')&&pin(18).mode==='in'},
+  {id:'p',t:'Tap "Latch pressed" on the button card, then read the pin.',try:'GPIO.input(18)',h:'Hold to press works too, but latching leaves your hands free to type.',c:()=>E('in18_0')},
+  {id:'r',t:'Release the latch and read the pin again.',try:'GPIO.input(18)',c:()=>E('in18_1after0')}],
+ q:{q:'Why does the released button read 1?',o:['The pull-up resistor holds the pin at 3.3 V','The Jetson has internal pull-downs enabled','Inputs always read 1 when idle'],a:0,e:'With the switch open, the only path is the pull-up to 3.3 V. Pressing it connects the pin straight to GND.'}},
+{id:'servo',n:'PWM and a servo',goal:'Sweep the servo on PWM pin 33 between its end stops, then stop PWM.',
+ bg:'Hobby servos expect a 50 Hz signal with a 0.5 to 2.5 ms pulse. At 50 Hz one period is 20 ms, so duty 2.5 % ≈ 0°, 7.5 % ≈ 90° and 12.5 % ≈ 180°. On the Nano, PWM pins 32 and 33 must first be enabled with jetson-io.',
+ steps:[{id:'a',t:'Move the servo to 180°.',try:'servo.ChangeDutyCycle(12.5)',c:()=>E('servo180')},
+  {id:'b',t:'Move it to 0°.',try:'servo.ChangeDutyCycle(2.5)',c:()=>E('servo0')},
+  {id:'c',t:'Stop the PWM output.',try:'servo.stop()',c:()=>E('pwmstop')}],
+ q:{q:'At 50 Hz, what pulse width does a 7.5 % duty cycle give?',o:['1.5 ms','7.5 ms','0.75 ms'],a:0,e:'7.5 % of a 20 ms period is 1.5 ms, the usual centre position.'}},
+{id:'i2c',n:'Discover I2C devices',goal:'Scan I2C bus 1 and read identification registers.',
+ bg:'Each I2C device answers at a 7-bit address. i2cdetect probes every address and shows those that ACK. Sensors keep a fixed ID register so drivers can confirm the part: WHO_AM_I (0x75) on the MPU6050 reads 0x68.',
+ steps:[{id:'scan',t:'Scan bus 1 (header pins 3 and 5).',try:'i2cdetect -y -r 1',c:()=>E('i2cdetect1')},
+  {id:'who',t:'Read the MPU6050 WHO_AM_I register.',try:'i2cget -y 1 0x68 0x75',c:()=>E('whoami')},
+  {id:'ina',t:'Read the INA3221 manufacturer ID as a 16-bit word.',try:'i2cget -y 1 0x40 0xFE w',c:()=>E('ina')}],
+ q:{q:'After the "MPU6050 stops ACKing" fault, 0x68 shows "--" in i2cdetect. What does that mean?',o:['No device acknowledged that address','The device returned 0x00','The bus speed is wrong'],a:0,e:'"--" means the probe got no ACK. On a real board, check power, wiring, pull-ups and the address pins.'}},
+{id:'can',n:'CAN bus basics',goal:'Watch live frames, decode one, inject a brake request and check controller state.',
+ bg:'The MCP2515 on SPI0 appears as SocketCAN can0. Frames carry an ID and up to 8 bytes; a DBC file says how to turn bytes into signals. WheelSpeed (0x0B4) packs km/h × 100 big-endian in bytes 0 and 1.',
+ steps:[{id:'dump',t:'Start a live trace.',try:'candump can0',c:()=>E('candump')},
+  {id:'stop',t:'Stop it with Ctrl+C (or the Ctrl+C button).',c:()=>E('dumpstop')},
+  {id:'send',t:'Send an external 6.0 m/s² brake request and watch the camera view.',try:'cansend can0 1F0#013C',c:()=>E('cansend1F0')},
+  {id:'ip',t:'Check the controller state.',try:'ip -details link show can0',c:()=>E('iplink')}],
+ q:{q:'WheelSpeed bytes 0 and 1 are 0E AA. What speed is that with factor 0.01?',o:['37.54 km/h','3754 km/h','14.17 km/h'],a:0,e:'0x0EAA = 3754; × 0.01 = 37.54 km/h.'}},
+{id:'power',n:'Power modes and throttling',goal:'See how nvpmodel, jetson_clocks and cooling change performance, power and temperature.',
+ bg:'nvpmodel sets the power budget: MAXN allows 4 cores, 5W allows 2 with lower clock caps. DVFS moves clocks with load; jetson_clocks pins them at the mode maximum. Too much heat makes the SoC throttle clocks.',
+ steps:[{id:'ts',t:'Read the live counters.',try:'tegrastats',c:()=>E('tegrastats')},
+  {id:'5w',t:'Drop to the 5W mode and watch inference latency rise.',try:'nvpmodel -m 1',c:()=>E('pm1')},
+  {id:'max',t:'Choose the Maximum level in jtop (OS screens) or run nvpmodel -m 0 plus jetson_clocks.',c:()=>E('pm1')&&S.pm===0&&S.clocks},
+  {id:'thr',t:'Make it throttle: fan off, ambient 45 °C, 5× speed, then wait.',go:'#system',c:()=>E('thr')}],
+ q:{q:'What does jetson_clocks change?',o:['Pins clocks at the current mode maximum, so DVFS stops scaling them down','Switches the board to MAXN','Disables thermal throttling'],a:0,e:'It keeps the power mode and its caps, and throttling still protects the chip.'}},
+{id:'aeb',n:'AEB and fault injection',goal:'Watch the braking function work, push it to its limit, then break its only sensor.',
+ bg:'The AEB loop is camera → detector → TTC estimate → CAN BrakeRequest → vehicle. Each link has latency and failure modes. Fault injection shows what a single-sensor design does when the sensor fails, which is a key question for ISO 26262 and SOTIF.',
+ steps:[{id:'ok',t:'Let a scenario end with "Stopped … short".',go:'#adas',c:()=>E('stopped')},
+  {id:'ped',t:'Run "Pedestrian in lane" at 90 km/h or faster and see whether AEB still stops in time.',go:'#adas',c:()=>E('ped90')},
+  {id:'lens',t:'Tick "Camera lens blocked" under Fault injection and let a scenario run.',go:'#system',c:()=>E('crashLens')}],
+ q:{q:'With the lens blocked, CAN is healthy but the car still crashes. Why?',o:['No detections means no TTC, so no brake request is ever sent','The brake request is sent but ignored','Bus-off stops the brake frames'],a:0,e:'The camera is a single point of failure. Real systems add radar fusion, plausibility checks and a degraded-mode warning.'}},
+{id:'desk',n:'Desktop, scripts and remote access',goal:'Work the way developers do: on the Jetson desktop and from a Windows PC over SSH.',
+ bg:'On the bench you use the Jetson\'s HDMI desktop; in the field you SSH in from a laptop. In USB device mode the Jetson is reachable at 192.168.55.1.',
+ steps:[{id:'jtop',t:'Open jtop on the Ubuntu desktop (dock icon or type jtop there).',go:'#desk',c:()=>E('open_perf_ub')},
+  {id:'scr',t:'Run blink.py from the script editor.',go:'#desk',c:()=>E('script')},
+  {id:'ssh',t:'Switch to the Windows host and run any command in its SSH terminal.',go:'#desk',c:()=>E('winCmd')},
+  {id:'rtsp',t:'Open the RTSP camera viewer on the Windows host.',go:'#desk',c:()=>E('open_cam_w')}],
+ q:{q:'What is 192.168.55.1?',o:['The Jetson\'s address on the USB device-mode network','The Windows PC\'s Wi-Fi address','The CAN controller\'s address'],a:0,e:'Over the micro-USB port the Jetson acts as a USB network device (l4tbr0) at 192.168.55.1; your PC gets 192.168.55.100.'}}];
+let LP={done:{},quiz:{},cur:0};
+try{const j=JSON.parse(localStorage.getItem('jetsim-learn-v1')||'null');if(j&&j.done)LP={done:j.done,quiz:j.quiz||{},cur:clamp(j.cur|0,0,LABS.length-1)}}catch(e){}
+const saveLP=()=>{try{localStorage.setItem('jetsim-learn-v1',JSON.stringify(LP))}catch(e){}};
+const sd=(l,s)=>!!LP.done[l.id+'.'+s.id],lDone=l=>l.steps.every(s=>sd(l,s));
+let toastT=0;
+function checkLabs(){if(!S.learnOn)return;let ch=false;
+ LABS.forEach(l=>{const was=lDone(l);l.steps.forEach(s=>{if(sd(l,s))return;let ok=false;try{ok=s.c()}catch(e){}if(ok){LP.done[l.id+'.'+s.id]=1;ch=true;toastT=performance.now();S.toast=`Step done: ${s.t}`}});
+  if(!was&&lDone(l)){logEv(`Lab complete: ${l.n}`,'g');S.toast=`Lab complete: ${l.n}`}});
+ if(ch){saveLP();rLabs()}}
+function rLabs(){
+ const n=LABS.filter(lDone).length;$('lpTot').textContent=`${n} of ${LABS.length} labs complete`;
+ $('labList').innerHTML=LABS.map((l,i)=>{const k=l.steps.filter(s=>sd(l,s)).length;return `<button data-l="${i}" class="${i===LP.cur?'cur ':''}${lDone(l)?'ok':''}" aria-current="${i===LP.cur?'true':'false'}"><span>${i+1}. ${esc(l.n)}</span><small>${lDone(l)?'done':k+'/'+l.steps.length}</small><i style="width:${(k/l.steps.length*100).toFixed(0)}%"></i></button>`}).join('');
+ const l=LABS[LP.cur],qa=LP.quiz[l.id];
+ $('labBody').innerHTML=`<h3>Lab ${LP.cur+1} · ${esc(l.n)}</h3><p class="goal">${esc(l.goal)}</p><p class="mu">${esc(l.bg)}</p>
+ <ol class="steps">${l.steps.map(s=>`<li class="${sd(l,s)?'ok':''}"><span class="ck" aria-hidden="true"></span><div><p>${esc(s.t)}${sd(l,s)?'<span class="sr"> (done)</span>':''}</p>${s.try||s.go?`<div class="tryr">${s.try?`<code>${esc(s.try)}</code><button data-try="${esc(s.try)}">Type it</button>`:''}${s.go?`<a href="${s.go}">Go there</a>`:''}</div>`:''}${s.h?`<p class="hint">${esc(s.h)}</p>`:''}</div></li>`).join('')}</ol>
+ <div class="quiz"><b>Check your understanding</b><p>${esc(l.q.q)}</p><div class="qo">${l.q.o.map((o,i)=>`<button data-q="${i}" class="${qa!=null?(i===l.q.a?'right':i===qa?'wrong':''):''}"${qa!=null?' aria-disabled="true"':''}>${esc(o)}</button>`).join('')}</div>${qa!=null?`<p class="fb">${qa===l.q.a?'Correct.':'Not quite.'} ${esc(l.q.e)}</p>`:''}</div>
+ <p id="lToast">${performance.now()-toastT<6000&&S.toast?esc(S.toast):''}</p>
+ <div class="acts">${LP.cur>0?'<button data-nav="-1">Previous lab</button>':''}${LP.cur<LABS.length-1?`<button data-nav="1" class="${lDone(l)?'on':''}">Next lab</button>`:''}<button data-reset="1">Reset this lab</button></div>`}
+$('labList').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;LP.cur=+b.dataset.l;saveLP();rLabs()});
+$('labBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const l=LABS[LP.cur];
+ if(b.dataset.try!=null){$('cmd').value=b.dataset.try;$('cmd').focus();return}
+ if(b.dataset.q!=null&&LP.quiz[l.id]==null){LP.quiz[l.id]=+b.dataset.q;saveLP();rLabs();return}
+ if(b.dataset.nav){LP.cur=clamp(LP.cur+ +b.dataset.nav,0,LABS.length-1);saveLP();rLabs();$('labs').scrollIntoView({block:'start'});return}
+ if(b.dataset.reset){l.steps.forEach(s=>{delete LP.done[l.id+'.'+s.id]});delete LP.quiz[l.id];saveLP();rLabs()}});
+
+/* ---------- learner help ---------- */
+const FEAT=[['Guided labs','#labs','Eight hands-on labs with steps that tick themselves, hints and a quiz. Start here if you are new to the Jetson.'],
+ ['J41 header and wiring','#bench','Tap a pin to see its BOARD, BCM and sysfs numbers. Set it as input, output or PWM and watch the LED, button and servo cards react.'],
+ ['Terminal','#bench','Real Jetson commands: Jetson.GPIO calls, i2c-tools, SocketCAN, tegrastats, nvpmodel and jetson_clocks. Arrow keys recall history.'],
+ ['OS screens','#desk','An Ubuntu 18.04 desktop on the Jetson and a Windows host connected over SSH, with draggable terminal, jtop, editor and camera windows.'],
+ ['Performance levels','#desk','In jtop, choose Power saver, 5W locked, Balanced or Maximum. Each sets the core count and clocks, which change latency, power and heat.'],
+ ['Script editor','#desk','Run blink.py-style scripts with Jetson.GPIO calls, time.sleep and for-range loops. Errors stop the script with a traceback.'],
+ ['AEB scenario','#adas','Camera → detector → TTC → CAN brake request → vehicle. Change the scenario, set speed and TTC threshold.'],
+ ['Buses','#buses','Live I2C devices, a decoded CAN trace with its DBC, and NMEA GPS on /dev/ttyTHS1.'],
+ ['System and faults','#system','Power mode, jetson_clocks, fan and ambient feed a thermal model. Inject I2C, CAN and camera faults to test failure handling.']];
+const CMDS=[['GPIO.setmode(GPIO.BOARD)','Use physical pin numbers. GPIO.BCM uses Broadcom numbers.'],['GPIO.setup(12, GPIO.OUT)','Make a pin an output; add initial=GPIO.HIGH to start high.'],
+ ['GPIO.output(12, GPIO.HIGH)','Drive an output pin high or low.'],['GPIO.setup(18, GPIO.IN)','Make a pin an input.'],['GPIO.input(18)','Read an input: 1 = high, 0 = low.'],
+ ['servo.ChangeDutyCycle(10)','Change PWM duty on pin 33 (servo was created with GPIO.PWM(33, 50)).'],['servo.stop()','Stop PWM output.'],['GPIO.cleanup()','Release all pins and clear the numbering mode.'],
+ ['i2cdetect -y -r 1','Probe every address on I2C bus 1 and show those that ACK.'],['i2cget -y 1 0x68 0x75','Read one register; add w for a 16-bit word.'],
+ ['candump can0','Print CAN frames live; Ctrl+C to stop. Add -n 10 for the last 10.'],['cansend can0 1F0#013C','Send one frame: ID 0x1F0, data 01 3C.'],['ip -details link show can0','Show bitrate and controller state (ERROR-ACTIVE or BUS-OFF).'],
+ ['cat /dev/ttyTHS1','Read NMEA sentences from the GPS on the UART.'],['tegrastats','One line of CPU, GPU, RAM, temperature and power-rail counters.'],
+ ['nvpmodel -q','Show the power mode. nvpmodel -m 0 is MAXN, -m 1 is 5W.'],['jetson_clocks','Pin clocks at the mode maximum; --restore returns to DVFS; --show lists them.'],
+ ['jtop','Open the performance-level window.'],['gedit blink.py','Open the script editor.'],['gst-launch-1.0','Open the camera preview window.'],['adas status','Show the ADAS app state; adas stop or adas start.'],['history','List earlier commands.']];
+const GLOS=[['BOARD vs BCM','Two pin-numbering schemes. BOARD is the physical position on J41; BCM is the Raspberry Pi Broadcom numbering kept for compatibility.'],
+ ['Pinmux and jetson-io','Each header pin can serve one function at a time. jetson-io.py chooses which, e.g. SPI0 or PWM, and those pins then stop being plain GPIO.'],
+ ['Pull-up resistor','Holds a line at 3.3 V when nothing drives it, so an open switch reads 1 and a closed one reads 0.'],
+ ['PWM duty cycle','The share of each period the signal is high. Servos read the pulse width; LEDs read the average.'],
+ ['I2C ACK / NACK','After each byte the receiver pulls SDA low to acknowledge. No ACK on the address means no device answered.'],
+ ['WHO_AM_I','A fixed ID register a sensor exposes so software can confirm the part.'],
+ ['SocketCAN','The Linux CAN networking layer: CAN controllers appear as network interfaces such as can0.'],
+ ['DBC file','A database that maps CAN IDs and bytes to named signals with scale, offset and units.'],
+ ['Bus-off','A CAN controller that sees too many transmit errors disconnects itself from the bus until it is restarted.'],
+ ['nvpmodel','NVIDIA tool that selects a power mode: core count and maximum CPU, GPU and memory clocks.'],
+ ['DVFS','Dynamic voltage and frequency scaling: clocks rise and fall with load to save power.'],
+ ['jetson_clocks','Script that fixes clocks at the current mode maximum for repeatable benchmarks.'],
+ ['Thermal throttling','The SoC lowers clocks when a temperature limit is reached, which raises latency.'],
+ ['POM_5V_IN','A tegrastats power-monitor rail: total board input power in milliwatts (current/average).'],
+ ['TTC','Time to collision: distance divided by closing speed. AEB brakes when it falls below a threshold.'],
+ ['AEB','Autonomous emergency braking: brakes automatically when a collision is imminent.'],
+ ['VSS','COVESA Vehicle Signal Specification: a standard tree of vehicle signal names such as Vehicle.Speed.'],
+ ['Kuksa Databroker','Eclipse SDV service that stores and serves VSS signals to vehicle apps.'],
+ ['RTSP','Real Time Streaming Protocol, often used to stream an H.264 camera feed to a PC.'],
+ ['USB device mode','Over micro-USB the Jetson presents a network adapter; it is 192.168.55.1 and the PC is 192.168.55.100.']];
+function rHelp(){const q=$('hq').value.trim().toLowerCase(),m=(...t)=>!q||t.join(' ').toLowerCase().includes(q);
+ const f=FEAT.filter(x=>m(x[0],x[2])),c=CMDS.filter(x=>m(x[0],x[1])),g=GLOS.filter(x=>m(x[0],x[1]));
+ $('fg').innerHTML=f.map(x=>`<div><b>${esc(x[0])}</b><p>${esc(x[2])}</p><a href="${x[1]}">Go there</a></div>`).join('')||'<p class="none">No matching features.</p>';
+ $('crT').innerHTML=c.map(x=>`<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td><button data-try="${esc(x[0])}">Try</button></td></tr>`).join('')||'<tr><td colspan="3" class="none">No matching commands.</td></tr>';
+ $('gl').innerHTML=g.map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join('')||'<p class="none">No matching terms.</p>';
+ $('hn').textContent=q?`${f.length+c.length+g.length} matches`:''}
+$('hq').addEventListener('input',rHelp);
+$('crT').addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(b){$('cmd').value=b.dataset.try;$('cmd').focus()}});
+
 /* ---------- persistence across republish ---------- */
 const H=window.claude?.hot;
 H?.snapshot?.(()=>({pm:S.pm,clocks:S.clocks,fan:S.fan,amb:S.amb,scen:S.scen,setKph:S.setKph,ttcTh:S.ttcTh,adas:S.adas,faults:S.faults,hist:S.cmdHist.slice(-30),os:S.os,ed:{ub:$('ed-ub')?.value,w:$('ed-w')?.value}}));
@@ -967,8 +1188,9 @@ function start(d){
  let lt=performance.now(),acc=0,ut=0;
  const loop=now=>{const real=Math.min(0.25,(now-lt)/1000);lt=now;
   if(S.run){acc+=real*S.spd;let k=0;while(acc>=0.02&&k<400){step(0.02);acc-=0.02;k++}}
-  if(now-ut>120){ut=now;if(S.dirty)rAll();else rHarn();rRo();rBus();rSys();rPerf();clocks()}
+  if(now-ut>120){ut=now;if(S.dirty)rAll();else rHarn();rRo();rBus();rSys();rPerf();clocks();checkLabs()}
   draw();mirrors();requestAnimationFrame(loop)};
+ S.learnOn=true;rLabs();rHelp();
  requestAnimationFrame(loop);
 }
 H?.ready?H.ready(start):start(H?.data??{});

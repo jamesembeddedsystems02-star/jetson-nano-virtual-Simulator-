@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jamesembeddedsystems02-star.github.io/jetson-nano-virtual-Simulator-/sitemap.xml
