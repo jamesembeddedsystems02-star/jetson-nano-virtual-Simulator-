@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JetSim Jetson Nano bench</title>
+<meta name="claude:search" content="A browser-based virtual Jetson Nano developer kit. Tap pins on the 40-pin J41 header, type Jetson.GPIO, i2cdetect, candump, cansend, tegrastats and nvpmodel commands in a terminal, work in a simulated Ubuntu desktop on the Jetson or a Windows host PC connected over SSH, each with draggable terminal, jtop performance-level, script editor and camera windows, and run an emergency-braking camera scenario with simulated CAN, I2C sensors, a GPS UART and a power and thermal model with fault injection. Looks like an embedded engineering workbench with a green circuit board, a dark terminal and live bus traces. Also called a hardware simulator, digital twin or virtual HIL bench.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#edf1eb,#0b110e);--pn:light-dark(#ffffff,#131b17);--ink:light-dark(#0f1a14,#e4ece6);--mu:light-dark(#536158,#94a49b);--ln:light-dark(#d3dcd4,#26322c);--acc:#76b900;--ai:light-dark(#3b6600,#a4e33c);--hot:#ff4b4b;--warn:#e9a300;--pcb:#153526;--mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 'Red Hat Text',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Red Hat Display',system-ui,sans-serif;line-height:1.05;margin:0;font-weight:700}
+h2{font-size:clamp(22px,2.6vw,30px)}h3{font-size:17px}
+.band{padding-block:clamp(18px,3vw,36px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:16px}
+.hd{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--ln);background:var(--pn);cursor:pointer}
+button.on{background:var(--acc);border-color:var(--acc);color:#0b1a00;font-weight:600}
+select{min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--pn);padding:0 10px}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.mono{font-family:var(--mono)}.mu{color:var(--mu)}.sm{font-size:13px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--ln);white-space:nowrap}
+th{font-weight:600;color:var(--mu);font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+<style>
+.top{background:var(--pcb);color:#e8f2ea;padding-block:16px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.top h1{font-size:clamp(26px,3.6vw,40px)}
+.top p{margin:4px 0 0;color:#a9c4b2;font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.top button,.top select{background:#0e281c;border-color:#2e5944;color:#e8f2ea}
+.top button.on{background:var(--acc);color:#0b1a00}
+.chip{font-family:var(--mono);font-size:14px;padding:10px 12px;border-radius:10px;background:#0e281c;border:1px solid #2e5944;white-space:nowrap}
+.chip.hot{border-color:var(--hot);color:#ffb3b3}
+</style>
+<div class="wrap">
+  <div>
+    <h1>JetSim · Jetson Nano</h1>
+    <p>Virtual developer kit · L4T R32.7 userspace · every peripheral simulated</p>
+  </div>
+  <div class="bar">
+    <button id="run" class="on" aria-pressed="true">Running</button>
+    <select id="spd" aria-label="Simulation speed"><option value="1">1× speed</option><option value="2">2× speed</option><option value="5">5× speed</option></select>
+    <span class="chip" id="clk">t 00:00.0</span>
+    <span class="chip" id="pmChip">MAXN 10W</span>
+    <span class="chip" id="tChip">CPU 38.0 °C</span>
+  </div>
+</div>
+</header>
+
+<main>
+<section class="band" id="bench">
+<style>
+.g2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media(max-width:920px){.g2{grid-template-columns:minmax(0,1fr)}}
+#board{width:100%;height:auto;display:block;border-radius:10px}
+.pin{cursor:pointer}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font-size:13px;color:var(--mu)}
+.key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+#insp{margin-top:14px;border-top:1px solid var(--ln);padding-top:14px}
+#insp p{margin:4px 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.code{background:light-dark(#f2f5f1,#0d1411);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font:13px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.hn{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.hc{border:1px solid var(--ln);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.hc b{font-size:14px}.hc span{font-size:13px;color:var(--mu)}
+#btnP{width:100%;touch-action:none;user-select:none}
+#btnP.on{background:var(--hot);border-color:var(--hot);color:#fff}
+.term{display:flex;flex-direction:column}
+#out{background:#09100c;color:#cfe6d4;border-radius:10px 10px 0 0;padding:12px;height:clamp(320px,56vh,560px);overflow:auto;font:13.5px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+#out .c{color:#a4e33c}#out .e{color:#ff8a8a}#out .w{color:#f3c64a}#out .g{color:#86d3ff}
+#tf{display:flex;align-items:center;gap:8px;background:#09100c;border-top:1px solid #1f2d25;border-radius:0 0 10px 10px;padding:0 12px}
+#tf span{color:#a4e33c;font-family:var(--mono)}
+#cmd{flex:1;min-height:46px;background:transparent;border:0;color:#eaf6ec;font-family:var(--mono)}
+#cmd:focus-visible{outline:none}
+#tf:focus-within{box-shadow:0 0 0 3px var(--acc)}
+.qk{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.qk button{font:13px var(--mono);padding:0 10px}
+#stopB{display:none}
+</style>
+<div class="wrap g2">
+  <div class="pn">
+    <div class="hd"><h2>J41 expansion header</h2><span class="mu sm">Tap a pin to inspect or drive it · sample wiring harness</span></div>
+    <svg id="board" viewBox="0 0 640 380" role="img" aria-label="Jetson Nano developer kit, top view, with the 40-pin J41 header">
+      <defs>
+        <linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4046"/><stop offset="1" stop-color="#1f2327"/></linearGradient>
+      </defs>
+      <rect x="8" y="8" width="624" height="364" rx="16" fill="#153526" stroke="#0b1f15" stroke-width="2"/>
+      <g fill="#0b1f15" stroke="#b9975a" stroke-width="2"><circle cx="28" cy="28" r="7"/><circle cx="612" cy="28" r="7"/><circle cx="28" cy="352" r="7"/><circle cx="612" cy="352" r="7"/></g>
+      <g stroke="#1f4a35" stroke-width="2" fill="none"><path d="M60 250H140V300"/><path d="M470 120H540V240"/><path d="M110 90V60H160"/><path d="M455 260H600"/></g>
+      <rect x="150" y="96" width="300" height="190" rx="10" fill="url(#hs)" stroke="#0e1113" stroke-width="2"/>
+      <g stroke="#4c545b" stroke-width="3" id="fins"></g>
+      <g id="fan"></g>
+      <text x="300" y="276" text-anchor="middle" font-size="13" fill="#c7d0d6" font-family="Red Hat Text,sans-serif">Tegra X1 module under heatsink</text>
+      <rect x="24" y="118" width="30" height="104" rx="3" fill="#e6dcc4" stroke="#8d8063"/>
+      <text x="39" y="240" text-anchor="middle" font-size="13" fill="#d9e8dc" font-family="Red Hat Text,sans-serif">CAM0</text>
+      <rect x="168" y="25" width="446" height="48" rx="5" fill="#0d0f10" stroke="#2a2f33"/>
+      <text x="128" y="54" font-size="15" font-weight="700" fill="#e8f2ea" font-family="Red Hat Display,sans-serif">J41</text>
+      <text x="182" y="88" text-anchor="middle" font-size="12" fill="#d9e8dc" font-family="JetBrains Mono,monospace">1</text>
+      <text x="600" y="20" text-anchor="middle" font-size="12" fill="#d9e8dc" font-family="JetBrains Mono,monospace">40</text>
+      <g id="pins"></g>
+      <g font-family="Red Hat Text,sans-serif" font-size="12" fill="#d9e8dc" text-anchor="middle">
+        <rect x="30" y="306" width="58" height="46" rx="6" fill="#111" stroke="#444"/><circle cx="59" cy="329" r="10" fill="#333"/><text x="59" y="300">5V DC</text>
+        <rect x="112" y="318" width="64" height="30" rx="4" fill="#9aa3aa" stroke="#555"/><text x="144" y="310">HDMI</text>
+        <rect x="192" y="318" width="64" height="30" rx="4" fill="#9aa3aa" stroke="#555"/><text x="224" y="310">DP</text>
+        <rect x="272" y="304" width="58" height="48" rx="4" fill="#2e5fa8" stroke="#1c3b69"/><text x="301" y="298">USB 3.0</text>
+        <rect x="346" y="304" width="58" height="48" rx="4" fill="#2e5fa8" stroke="#1c3b69"/><text x="375" y="298">USB 3.0</text>
+        <rect x="420" y="300" width="72" height="52" rx="4" fill="#c9cdd0" stroke="#666"/><rect x="440" y="312" width="32" height="24" fill="#555"/><text x="456" y="294">GbE</text>
+        <rect x="512" y="326" width="40" height="22" rx="4" fill="#9aa3aa" stroke="#555"/><text x="532" y="318">µUSB</text>
+      </g>
+      <circle id="pled" cx="596" cy="336" r="7" fill="#76b900"/>
+      <text x="596" y="318" text-anchor="middle" font-size="12" fill="#d9e8dc" font-family="Red Hat Text,sans-serif">PWR</text>
+      <text x="540" y="200" text-anchor="middle" font-size="13" fill="#9cc2aa" font-family="Red Hat Display,sans-serif" font-weight="600">JETSON NANO</text>
+      <text x="540" y="218" text-anchor="middle" font-size="12" fill="#7fa48c" font-family="Red Hat Text,sans-serif">developer kit · sim</text>
+    </svg>
+    <div class="key"><span><i style="background:#f26b4f"></i>3.3 V / 5 V</span><span><i style="background:#2a2a2a;border:1px solid #777"></i>GND</span><span><i style="background:#4c8dff"></i>I2C</span><span><i style="background:#b06cff"></i>UART</span><span><i style="background:#22b8a6"></i>SPI0 → CAN</span><span><i style="background:#d8ac45"></i>GPIO free</span><span><i style="background:#76b900"></i>Output high</span><span><i style="background:#a4e33c"></i>PWM</span></div>
+    <div id="insp"></div>
+    <div class="hn">
+      <div class="hc"><b>Red LED · pin 12</b><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle id="ledC" cx="22" cy="22" r="14" fill="#4a1d1d" stroke="#2a0d0d" stroke-width="2"/></svg><span id="ledS">off</span></div>
+      <div class="hc"><b>Push button · pin 18</b><button id="btnP" aria-pressed="false">Hold to press</button><span id="btnS">released · reads HIGH</span></div>
+      <div class="hc"><b>Servo · pin 33 PWM</b><svg width="88" height="50" viewBox="0 0 88 50" aria-hidden="true"><path d="M8 44A36 36 0 0 1 80 44" fill="none" stroke="var(--ln)" stroke-width="6"/><line id="srvN" x1="44" y1="44" x2="44" y2="12" stroke="var(--ai)" stroke-width="4" stroke-linecap="round"/><circle cx="44" cy="44" r="5" fill="var(--ink)"/></svg><span id="srvS">idle</span></div>
+      <div class="hc"><b>MCP2515 · SPI0</b><span id="canS">can0 ERROR-ACTIVE · 500 kbit/s</span><span>INT on pin 31</span></div>
+    </div>
+    <p class="mu sm" style="margin:10px 0 0">Wiring harness is a sample: LED, button with external pull-up, servo, MCP2515 CAN, MPU6050, BME280, INA3221, PCA9685 and a GPS on UART.</p>
+  </div>
+
+  <div class="pn term">
+    <div class="hd"><h2>Terminal</h2><span class="mu sm mono">jetson@nano-sim:~$</span></div>
+    <div id="out" role="log" aria-live="polite"></div>
+    <form id="tf" autocomplete="off"><span>$</span><input id="cmd" aria-label="Command" autocapitalize="off" spellcheck="false" placeholder="type help"></form>
+    <div class="qk" id="qk">
+      <button data-c="help">help</button>
+      <button data-c="i2cdetect -y -r 1">i2cdetect -y -r 1</button>
+      <button data-c="i2cget -y 1 0x68 0x75">i2cget WHO_AM_I</button>
+      <button data-c="candump can0">candump can0</button>
+      <button data-c="cansend can0 1F0#013C">cansend brake</button>
+      <button data-c="tegrastats">tegrastats</button>
+      <button data-c="nvpmodel -q">nvpmodel -q</button>
+      <button data-c="GPIO.output(12, GPIO.LOW)">LED off</button>
+      <button data-c="GPIO.output(12, GPIO.HIGH)">LED on</button>
+      <button data-c="servo.ChangeDutyCycle(10)">servo 135°</button>
+      <button id="stopB">Ctrl+C</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band" id="desk" style="padding-top:0">
+<style>
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px}
+.scr{position:relative;height:clamp(560px,76vh,780px);border-radius:14px;overflow:hidden;border:1px solid #000;font:14px/1.45 'Red Hat Text',system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+.scr[hidden]{display:none}
+.area{position:absolute;overflow:hidden}
+.ub{background:linear-gradient(140deg,#2c001e 0%,#5e2750 45%,#c34113 100%)}
+.ub .tb{position:absolute;left:0;right:0;top:0;height:30px;background:#111;color:#eee;display:flex;align-items:center;justify-content:space-between;padding:0 8px;z-index:3000;font-size:13px}
+.tb .tr{display:flex;gap:6px;align-items:center}
+.tb button{min-height:26px;height:26px;padding:0 10px;border:0;border-radius:6px;background:#262626;color:#eee;font-size:13px}
+.ub .dock{position:absolute;left:0;top:30px;bottom:0;width:60px;background:rgba(12,12,12,.8);display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;z-index:3000}
+.ub .area{left:60px;top:30px;right:0;bottom:0}
+.menu{position:absolute;top:32px;right:8px;z-index:3001;background:#2b2b2b;color:#eee;border-radius:8px;padding:6px;min-width:230px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.menu[hidden]{display:none}
+.menu small{display:block;padding:4px 10px;color:#aaa}
+.menu button{display:block;width:100%;text-align:left;background:transparent;border:0;color:#eee;min-height:40px;font-size:14px;border-radius:6px}
+.menu button.on{background:#3d3d3d;color:#ff8a5c}
+.wd{background:linear-gradient(155deg,#062a5e 0%,#1456b8 48%,#7dbbff 100%)}
+.wd .area{left:0;top:0;right:0;bottom:48px}
+.wd .task{position:absolute;left:0;right:0;bottom:0;height:48px;background:rgba(236,240,247,.92);display:flex;align-items:center;justify-content:center;z-index:3000;color:#111}
+.wd .task .clk{position:absolute;right:12px;font-size:12px;text-align:right;line-height:1.35;white-space:pre}
+#wIcons{display:flex;gap:4px}
+.ic{width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:10px;background:transparent;display:grid;place-items:center;position:relative}
+.ub .ic:hover{background:rgba(255,255,255,.14)}.wd .ic:hover{background:rgba(0,0,0,.07)}
+.ic svg{width:30px;height:30px}
+.ub .ic.run::before{content:'';position:absolute;left:-7px;top:19px;width:5px;height:5px;border-radius:50%;background:#e95420}
+.wd .ic.run::after{content:'';position:absolute;bottom:2px;left:16px;width:12px;height:3px;border-radius:2px;background:#0067c0}
+.wn{position:absolute;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.5);background:#fff;color:#111;min-width:240px;min-height:140px}
+.wn.hide{display:none}
+.wn.max{left:0!important;top:0!important;width:100%!important;height:100%!important;border-radius:0}
+.tt{height:34px;flex:none;display:flex;align-items:center;gap:4px;padding:0 6px 0 12px;cursor:move;touch-action:none;font-size:13px;font-weight:600}
+.tt .ttl{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt button{width:30px;height:28px;min-height:28px;padding:0;border:0;background:transparent;color:inherit;font-size:15px;line-height:1;border-radius:6px}
+.ub .tt{background:#2d2d2d;color:#eee}
+.ub .tt .x{background:#e95420;color:#fff;border-radius:50%;width:22px;height:22px;min-height:22px;font-size:13px;margin-left:4px}
+.wd .tt{background:#eef1f6;color:#111;padding-right:0}
+.wd .tt button{width:44px;height:34px;min-height:34px;border-radius:0}
+.wd .tt .x:hover{background:#c42b1c;color:#fff}
+.wn .bd{flex:1;min-height:0;overflow:auto;position:relative}
+.rz{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 55%,rgba(128,128,128,.7) 55% 62%,transparent 62% 72%,rgba(128,128,128,.7) 72% 79%,transparent 79%)}
+.wn.max .rz{display:none}
+.tm{display:flex;flex-direction:column;height:100%;font:13px/1.45 var(--mono);user-select:text;-webkit-user-select:text}
+.tm .to{flex:1;overflow:auto;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.tm form{display:flex;gap:8px;align-items:center;padding:2px 10px 8px}
+.tm .pp{white-space:nowrap}
+.tm input{flex:1;min-height:32px;background:transparent;border:0;color:inherit;font:13px var(--mono)}
+.tm input:focus-visible{outline:none}
+.ub .tm{background:#300a24;color:#f2f2f2}.ub .tm .pp{color:#8ae234}
+.wd .tm{background:#0c0c0c;color:#cccccc}.wd .tm .pp{color:#16c60c}
+.tm .c{color:#8ae234}.tm .e{color:#ff8080}.tm .w{color:#f3c64a}.tm .g{color:#7fd4ff}
+.jt{padding:12px;background:#0f1418;color:#e5ece8;min-height:100%;font-size:13px}
+.jt .lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.jt .lv button{height:auto;min-height:72px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:5px;padding:8px;background:#182027;border:1px solid #2a3640;color:#cfd8d3;font-size:12px;text-align:left;border-radius:8px;line-height:1.2}
+.jt .lv button i{display:block;width:100%;border-radius:3px;background:#2f3d47}
+.jt .lv button.on{border-color:#76b900;background:#1c2a12;color:#fff}
+.jt .lv button.on i{background:#76b900}
+.jt .st2{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 6px;color:#aab8b0}
+.jt .thr{color:#ff7a59;font-weight:600}
+.jt h4{margin:10px 0 4px;font-size:12px;color:#8aa096;font-weight:600}
+.jt .row{display:grid;grid-template-columns:54px minmax(0,1fr) 100px;gap:8px;align-items:center;margin:4px 0;font:12px var(--mono)}
+.jt .tr{height:10px;background:#26323b;border-radius:5px;overflow:hidden}
+.jt .tr i{display:block;height:100%;width:0;background:#76b900}
+.jt .tr i.g{background:#3fa9f5}.jt .tr i.r{background:#ff7a59}
+.jt .bt{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.jt .bt button{min-height:36px;font-size:13px;background:#182027;border-color:#2a3640;color:#e5ece8}
+.jt .bt button.on{background:#76b900;color:#0b1a00}
+.ed{display:flex;flex-direction:column;height:100%}
+.ed .eb{display:flex;flex-wrap:wrap;gap:6px;padding:6px;align-items:center;background:#f4f4f4;border-bottom:1px solid #ddd}
+.ed .eb span{font-size:12px;color:#555}
+.ed textarea{flex:1;border:0;resize:none;padding:10px;font:13px/1.5 var(--mono);background:#fff;color:#111;min-height:0;tab-size:4;user-select:text;-webkit-user-select:text}
+.ed button{min-height:32px;height:32px;padding:0 12px;font-size:13px;background:#fff;color:#111;border:1px solid #c8c8c8}
+.ed.ub .go{background:#e95420;border-color:#e95420;color:#fff}
+.ed.w .go{background:#0067c0;border-color:#0067c0;color:#fff}
+.cm{display:flex;flex-direction:column;height:100%;background:#000}
+.cm canvas{flex:1;min-height:0;width:100%;display:block}
+.tb .tr span{white-space:nowrap}@media(max-width:600px){.tb .tr span{display:none}}
+.cm p{margin:0;padding:6px 10px;font:11.5px/1.4 var(--mono);color:#9fb3a8;background:#111;overflow-wrap:anywhere}
+</style>
+<div class="wrap">
+  <div class="hd"><h2>OS screens</h2>
+    <div class="seg"><button id="osU" class="on" aria-pressed="true">Jetson · Ubuntu 18.04 desktop</button><button id="osW" aria-pressed="false">Host PC · Windows 11 over SSH</button></div>
+  </div>
+  <div id="scrU" class="scr ub" aria-label="Simulated Ubuntu desktop on the Jetson's HDMI output">
+    <div class="tb"><span>Activities</span><span id="ubClk">–</span><span class="tr"><button id="ubPm" aria-haspopup="true" aria-expanded="false">MAXN</button><span aria-hidden="true">eth0 · vol · power</span></span></div>
+    <div class="menu" id="ubMenu" hidden><small>NVIDIA power mode (nvpmodel)</small><button data-pm="0">0: MAXN</button><button data-pm="1">1: 5W</button><small>Clocks</small><button data-mjc="1">Run jetson_clocks</button><button data-mjc="0">Restore dynamic clocks</button></div>
+    <div class="dock" id="ubDock"></div>
+    <div class="area" id="ubArea"></div>
+  </div>
+  <div id="scrW" class="scr wd" hidden aria-label="Simulated Windows host PC connected to the Jetson over SSH">
+    <div class="area" id="wArea"></div>
+    <div class="task"><div id="wIcons"></div><div class="clk" id="wClk">–</div></div>
+  </div>
+  <p class="mu sm" style="margin:10px 0 0">Drag windows by the title bar, resize from the corner, double-click to maximize. Both screens control the same simulated board, so commands, scripts and power levels change everything else on this page. The Windows host reaches the Jetson at 192.168.55.1, its USB device-mode address.</p>
+</div>
+</section>
+
+<section class="band" id="adas" style="background:light-dark(#e3ebe2,#0f1713)">
+<style>
+.g3{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}
+@media(max-width:920px){.g3{grid-template-columns:minmax(0,1fr)}}
+#cam{width:100%;aspect-ratio:16/9;display:block;border-radius:12px;background:#000}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+.ctl label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mu)}
+.ctl output{color:var(--ink);font-weight:600}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--acc)}
+.ro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ro div{border:1px solid var(--ln);border-radius:12px;padding:10px 12px;background:var(--pn)}
+.ro small{display:block;font-size:13px;color:var(--mu)}
+.ro b{font:600 clamp(18px,2.2vw,24px)/1.2 'Red Hat Display',sans-serif}
+.ro .hot b{color:var(--hot)}.ro .ok b{color:var(--ai)}
+.vss td:nth-child(2){font-family:var(--mono)}
+</style>
+<div class="wrap">
+  <div class="hd"><h2>AEB scenario · camera to CAN brake request</h2><span class="mu sm">YOLO-style detector on CAM0 → TTC → BrakeRequest 0x1F0 → vehicle model</span></div>
+  <div class="g3">
+    <div>
+      <canvas id="cam" role="img" aria-label="Simulated front camera view with detection box"></canvas>
+      <div class="ctl">
+        <label>Scenario<select id="scn"><option value="car">Stopped car ahead, 80 m</option><option value="slow">Slow car 25 km/h, 60 m</option><option value="ped">Pedestrian in lane, 45 m</option></select></label>
+        <label>Set speed <output id="spO">60 km/h</output><input type="range" id="sp" min="20" max="100" step="5" value="60"></label>
+        <label>AEB brake at TTC below <output id="ttO">1.8 s</output><input type="range" id="tt" min="1" max="3" step="0.1" value="1.8"></label>
+        <div class="acts" style="margin:0;align-self:end"><button id="rst">Restart scenario</button><button id="adasB" class="on" aria-pressed="true">ADAS app running</button></div>
+      </div>
+    </div>
+    <div>
+      <div class="ro" id="ro"></div>
+      <h3 style="margin:16px 0 6px">VSS signals in Kuksa Databroker</h3>
+      <div class="scroll"><table class="vss"><thead><tr><th>Path</th><th>Value</th><th>Source</th></tr></thead><tbody id="vss"></tbody></table></div>
+      <p class="mu sm" style="margin:8px 0 0">Inference latency, power and thermal figures are uncalibrated placeholders, not Nano measurements. ObstacleDetection.Distance is a custom VSS extension.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band" id="buses">
+<style>
+.g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.st{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;background:light-dark(#e6f3d1,#1d2f0c);color:var(--ai)}
+.st.bad{background:light-dark(#fde2e2,#3a1414);color:var(--hot)}
+.nm{background:#09100c;color:#cfe6d4;border-radius:10px;padding:10px 12px;font:12.5px/1.5 var(--mono);white-space:pre;overflow-x:auto;min-height:150px}
+details{margin-top:10px}summary{cursor:pointer;color:var(--mu);font-size:14px;min-height:32px}
+</style>
+<div class="wrap">
+  <div class="hd"><h2>Buses</h2><span class="mu sm">Live I2C devices, CAN trace with DBC decode, GPS on /dev/ttyTHS1</span></div>
+  <div class="g4">
+    <div class="pn">
+      <div class="hd"><h3>I2C</h3><span class="mu sm">/dev/i2c-0, /dev/i2c-1</span></div>
+      <div class="scroll"><table><thead><tr><th>Bus</th><th>Addr</th><th>Device</th><th>Reading</th><th>State</th></tr></thead><tbody id="i2cT"></tbody></table></div>
+    </div>
+    <div class="pn">
+      <div class="hd"><h3>CAN · can0</h3><span class="mu sm" id="canR">0 frames/s</span></div>
+      <div class="scroll"><table><thead><tr><th>t (s)</th><th>ID</th><th>Dir</th><th>Data</th><th>Decoded</th></tr></thead><tbody id="canT"></tbody></table></div>
+      <details><summary>Sample DBC used for decoding</summary><pre class="code">BO_ 180 WheelSpeed: 8 ESC
+ SG_ WhlSpd_FL : 7|16@0+ (0.01,0) [0|655.35] "km/h" JETSON
+ SG_ WhlSpd_FR : 23|16@0+ (0.01,0) [0|655.35] "km/h" JETSON
+ SG_ AliveCtr : 59|4@0+ (1,0) [0|15] "" JETSON
+BO_ 37 SteeringAngle: 4 EPS
+ SG_ StrAngle : 7|16@0- (0.1,0) [-780|780] "deg" JETSON
+BO_ 496 BrakeRequest: 4 JETSON
+ SG_ AEB_Active : 7|8@0+ (1,0) [0|1] "" ESC
+ SG_ AEB_Decel : 15|8@0+ (0.1,0) [0|25.5] "m/s2" ESC
+ SG_ FCW_Warn : 23|8@0+ (1,0) [0|1] "" ESC</pre></details>
+    </div>
+    <div class="pn">
+      <div class="hd"><h3>UART · GPS</h3><span class="mu sm">/dev/ttyTHS1 · 9600 8N1 · NMEA RMC</span></div>
+      <div class="nm" id="nmea"></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band" id="system" style="background:light-dark(#e3ebe2,#0f1713)">
+<style>
+.g5{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+@media(max-width:920px){.g5{grid-template-columns:minmax(0,1fr)}}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.tl{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:12px}
+.tl small{display:block;color:var(--mu);font-size:13px}
+.tl b{font:700 clamp(26px,3.4vw,40px)/1.1 'Red Hat Display',sans-serif}
+.tl.hot b{color:var(--hot)}
+.cores{margin-top:12px;display:grid;gap:6px}
+.cr{display:grid;grid-template-columns:64px minmax(0,1fr) 52px;gap:8px;align-items:center;font-size:13px}
+.cr .tr{height:12px;border-radius:6px;background:var(--ln);overflow:hidden}
+.cr .tr i{display:block;height:100%;background:var(--acc)}
+.sp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}
+.sp div{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:10px 12px}
+.sp svg{width:100%;height:70px;display:block}
+.fl{display:grid;gap:8px}
+.fl label{display:flex;gap:10px;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--ln);border-radius:10px;background:var(--pn);cursor:pointer;font-size:15px}
+.fl input{width:20px;height:20px;accent-color:var(--hot)}
+#evl{list-style:none;margin:0;padding:0;font-size:14px;max-height:220px;overflow:auto}
+#evl li{padding:6px 0;border-bottom:1px solid var(--ln)}
+#evl .e{color:var(--hot)}#evl .w{color:light-dark(#8a5c00,#f3c64a)}#evl .g{color:var(--ai)}
+</style>
+<div class="wrap">
+  <div class="hd"><h2>System · power, thermal, faults</h2><span class="mu sm">nvpmodel, jetson_clocks, fan and ambient feed the power and thermal model</span></div>
+  <div class="g5">
+    <div>
+      <div class="tiles">
+        <div class="tl" id="tTemp"><small>CPU temperature</small><b id="vTemp">–</b></div>
+        <div class="tl"><small>Board power POM_5V_IN</small><b id="vPwr">–</b></div>
+        <div class="tl"><small>GPU load GR3D</small><b id="vGpu">–</b></div>
+        <div class="tl"><small>Clocks</small><b id="vClk" style="font-size:clamp(18px,2.2vw,24px)">–</b></div>
+      </div>
+      <div class="cores" id="cores"></div>
+      <div class="sp">
+        <div><small class="mu sm">CPU °C · last 2 min</small><svg id="spT" viewBox="0 0 300 70" preserveAspectRatio="none"><path fill="none" stroke="#ff4b4b" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>
+        <div><small class="mu sm">Power W · last 2 min</small><svg id="spP" viewBox="0 0 300 70" preserveAspectRatio="none"><path fill="none" stroke="#76b900" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>
+      </div>
+    </div>
+    <div class="pn">
+      <div class="ctl" style="margin-top:0">
+        <label>Power mode<select id="pm"><option value="0">0 · MAXN 10W, 4 cores</option><option value="1">1 · 5W, 2 cores</option></select></label>
+        <label>Ambient <output id="ambO">30 °C</output><input type="range" id="amb" min="15" max="50" step="1" value="30"></label>
+      </div>
+      <div class="acts"><button id="jcB" aria-pressed="false">jetson_clocks off</button><button id="fanB" class="on" aria-pressed="true">Fan on</button></div>
+      <h3 style="margin:6px 0 8px">Fault injection</h3>
+      <div class="fl" id="fl">
+        <label><input type="checkbox" id="f-nack">MPU6050 stops ACKing (I2C NACK)</label>
+        <label><input type="checkbox" id="f-busoff">can0 goes BUS-OFF</label>
+        <label><input type="checkbox" id="f-lens">Camera lens blocked</label>
+        <label><input type="checkbox" id="f-drop">Camera drops 50 % of frames</label>
+        <label><input type="checkbox" id="f-stuck">Wheel-speed signal stuck</label>
+      </div>
+      <h3 style="margin:14px 0 6px">Event log</h3>
+      <ul id="evl"></ul>
+    </div>
+  </div>
+</div>
+</section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const hx=(n,w=2)=>n.toString(16).toUpperCase().padStart(w,'0');
+
+const P=[[1,'3.3V','p3'],[2,'5V','p5'],[3,'I2C1_SDA','i2c',null,'I2C bus 1 · /dev/i2c-1'],[4,'5V','p5'],[5,'I2C1_SCL','i2c',null,'I2C bus 1 · /dev/i2c-1'],[6,'GND','gnd'],
+[7,'GPIO216','gpio',216,'AUDIO_MCLK'],[8,'UART2_TX','uart',null,'/dev/ttyTHS1 TX → GPS RX'],[9,'GND','gnd'],[10,'UART2_RX','uart',null,'/dev/ttyTHS1 RX ← GPS TX'],
+[11,'GPIO50','gpio',50,'UART2_RTS'],[12,'GPIO79','gpio',79,'I2S0_SCLK'],[13,'GPIO14','gpio',14,'SPI1_SCK'],[14,'GND','gnd'],
+[15,'GPIO194','gpio',194,'LCD_TE'],[16,'GPIO232','gpio',232,'SPI1_CS1'],[17,'3.3V','p3'],[18,'GPIO15','gpio',15,'SPI1_CS0'],
+[19,'GPIO16','gpio',16,'SPI0_MOSI'],[20,'GND','gnd'],[21,'GPIO17','gpio',17,'SPI0_MISO'],[22,'GPIO13','gpio',13,'SPI1_MISO'],
+[23,'GPIO18','gpio',18,'SPI0_SCK'],[24,'GPIO19','gpio',19,'SPI0_CS0'],[25,'GND','gnd'],[26,'GPIO20','gpio',20,'SPI0_CS1'],
+[27,'I2C0_SDA','i2c',null,'I2C bus 0 · /dev/i2c-0'],[28,'I2C0_SCL','i2c',null,'I2C bus 0 · /dev/i2c-0'],[29,'GPIO149','gpio',149,'CAM_AF_EN'],[30,'GND','gnd'],
+[31,'GPIO200','gpio',200,'GPIO_PZ0'],[32,'GPIO168','gpio',168,'LCD_BL_PWM · PWM0'],[33,'GPIO38','gpio',38,'GPIO_PE6 · PWM2'],[34,'GND','gnd'],
+[35,'GPIO76','gpio',76,'I2S0_FS'],[36,'GPIO51','gpio',51,'UART2_CTS'],[37,'GPIO12','gpio',12,'SPI1_MOSI'],[38,'GPIO77','gpio',77,'I2S0_DIN'],
+[39,'GND','gnd'],[40,'GPIO78','gpio',78,'I2S0_DOUT']].map(a=>({n:a[0],lb:a[1],t:a[2],sys:a[3]??null,alt:a[4]||'',mode:null,v:0,ext:0,duty:0,freq:0}));
+const pin=n=>P[n-1];
+const BCM={7:4,11:17,12:18,13:27,15:22,16:23,18:24,19:10,21:9,22:25,23:11,24:8,26:7,29:5,31:6,32:12,33:13,35:19,36:16,37:26,38:20,40:21};
+const RES={19:'SPI0 MOSI → MCP2515',21:'SPI0 MISO ← MCP2515',23:'SPI0 SCK → MCP2515',24:'SPI0 CS0 → MCP2515',31:'MCP2515 INT, claimed by the mcp251x driver'};
+const WIRE={12:'Red LED through 330 Ω to GND',18:'Push button to GND, 10 kΩ pull-up to 3.3 V',33:'Hobby servo signal, 50 Hz',8:'GPS module RX',10:'GPS module TX',3:'MPU6050, BME280, INA3221',5:'MPU6050, BME280, INA3221',27:'PCA9685',28:'PCA9685'};
+const PWMOK=[32,33];
+const SC={car:{d:80,v:0,type:'car'},slow:{d:60,v:25/3.6,type:'car'},ped:{d:45,v:0,type:'ped'}};
+
+const S={t:0,run:true,spd:1,pm:0,clocks:false,fan:true,amb:30,temp:38,thr:false,gmode:null,
+ adas:true,scen:'car',setKph:60,ttcTh:1.8,ego:{v:0,x:0},obs:{d:80,v:0,type:'car'},acc:0,brake:0,extBrake:0,extUntil:0,crashed:false,stopped:false,
+ det:{on:false,conf:0,d:0,ttc:Infinity,lat:40,next:0,prevD:null,prevT:0,vrel:0},eba:false,warn:false,
+ faults:{nack:false,busoff:false,lens:false,drop:false,stuck:false},btn:false,can:[],canN:0,canCnt:[],dump:false,nmea:[],log:[],
+ hT:[],hP:[],cpu:[0,0,0,0],gpu:0,pwr:0,rails:{in:0,cpu:0,gpu:0},ws:0,stuckK:null,gx:0,lat:48+7.038/60,lon:11+31/60,
+ cmdHist:[],hi:0,last:{can:0,gps:0,stat:0},pwms:{},sel:12,dirty:true};
+
+let out=$('out');
+function withOut(el,f){const prev=out;out=el;try{f()}finally{out=prev}}
+function print(s,c){const d=document.createElement('div');if(c)d.className=c;d.textContent=s;out.appendChild(d);while(out.childElementCount>500)out.firstChild.remove();out.scrollTop=out.scrollHeight}
+function logEv(m,c){S.log.unshift({t:S.t,m,c:c||''});S.log.length=Math.min(S.log.length,40);rLog()}
+const tm=t=>{const m=Math.floor(t/60),s=t-m*60;return `${String(m).padStart(2,'0')}:${s.toFixed(1).padStart(4,'0')}`};
+
+/* ---------- GPIO (Jetson.GPIO semantics) ---------- */
+function toBoard(ch){if(S.gmode==='BCM'){const k=Object.keys(BCM).find(k=>BCM[k]===ch);return k?+k:0}return ch}
+function chk(ch){
+ if(!S.gmode){print('ValueError: Please set pin numbering mode using GPIO.setmode(GPIO.BOARD), GPIO.setmode(GPIO.BCM), GPIO.setmode(GPIO.TEGRA_SOC) or GPIO.setmode(GPIO.CVM)','e');return 0}
+ const b=toBoard(ch),p=b>=1&&b<=40?pin(b):null;
+ if(!p||p.t!=='gpio'){print(`ValueError: Channel ${ch} is invalid`,'e');return 0}
+ if(RES[b]){print(`ValueError: Channel ${ch} is in use: ${RES[b]} (pinmux set by jetson-io)`,'e');return 0}
+ return b}
+function readIn(b){if(b===18)return S.btn?0:1;return pin(b).ext}
+function gSetup(ch,dir,init){const b=chk(ch);if(!b)return;const p=pin(b);
+ if(dir==='OUT'){p.mode='out';p.v=init&&/HIGH|1/.test(init)?1:0;
+  if(b===18)logEv('Pin 18 set as OUTPUT against the button: pressing it shorts the output to GND','w');}
+ else{p.mode='in';p.v=readIn(b);if(b===12)logEv('Pin 12 is now an input: the LED stays dark','w')}
+ S.dirty=true}
+function gOut(ch,v){const b=chk(ch);if(!b)return;const p=pin(b);
+ if(p.mode!=='out'&&p.mode!=='pwm'){print('RuntimeError: The GPIO channel has not been set up as an OUTPUT','e');return}
+ if(p.mode==='pwm'){print('RuntimeError: Channel is in use by PWM; call stop() first','e');return}
+ p.v=v;if(b===18&&v&&S.btn)logEv('Contention on pin 18: output HIGH while the button pulls it to GND','e');S.dirty=true}
+function gIn(ch){const b=chk(ch);if(!b)return;const p=pin(b);
+ if(!p.mode){print('RuntimeError: You must setup() the GPIO channel first','e');return}
+ print(String(p.mode==='in'?readIn(b):p.v))}
+function gPwm(name,ch,f){const b=chk(ch);if(!b)return;const p=pin(b);
+ if(!PWMOK.includes(b)){print(`ValueError: Channel ${ch} is not a PWM`,'e');return}
+ if(p.mode!=='out'){print('RuntimeError: You must setup() the GPIO channel as an output first','e');return}
+ S.pwms[name]=b;p.freq=f;S.dirty=true}
+function pwmDuty(name,d){const b=S.pwms[name];if(!b){print(`NameError: name '${name}' is not defined`,'e');return}
+ if(d<0||d>100){print('ValueError: dutycycle must have a value from 0.0 to 100.0','e');return}
+ const p=pin(b);p.mode='pwm';p.duty=d;S.dirty=true}
+function pwmStop(name){const b=S.pwms[name];if(!b){print(`NameError: name '${name}' is not defined`,'e');return}const p=pin(b);p.mode='out';p.duty=0;p.v=0;S.dirty=true}
+function gClean(){P.forEach(p=>{if(p.t==='gpio'){p.mode=null;p.v=0;p.duty=0}});S.pwms={};S.gmode=null;S.dirty=true}
+
+/* ---------- I2C ---------- */
+function i2cDev(bus,a){const d=(bus===1?{0x68:'MPU6050 IMU',0x76:'BME280 environment',0x40:'INA3221 power monitor'}:{0x40:'PCA9685 PWM driver',0x70:'PCA9685 all-call'})[a];if(bus===1&&a===0x68&&S.faults.nack)return null;return d||null}
+function i2cRead(bus,a,r){
+ if(bus===1&&a===0x68){const ax=Math.round(clamp(S.acc/9.81,-2,2)*16384),tr=Math.round((S.temp-6-36.53)*340);
+  const m={0x75:0x68,0x6B:0x00,0x3B:ax>>8&255,0x3C:ax&255,0x3D:0,0x3E:0,0x3F:0x40,0x40:0x00,0x41:tr>>8&255,0x42:tr&255};return m[r]??0}
+ if(bus===1&&a===0x76)return({0xD0:0x60,0xF3:0x00,0xF4:0x27})[r]??0;
+ if(bus===1&&a===0x40){const bv=Math.round(5000/8)<<3,cv=Math.round(S.rails.in/5/40*1)<<3,m={0xFE:0x5449,0xFF:0x3220,0x02:bv,0x01:cv,0x00:0x7127};return m[r]??0}
+ if(bus===0&&(a===0x40||a===0x70))return({0x00:0x11,0x01:0x04,0xFE:0x1E})[r]??0;
+ return 0}
+
+/* ---------- CAN ---------- */
+const DBC={0x0B4:['WheelSpeed',d=>`FL ${(((d[0]<<8)|d[1])/100).toFixed(1)} · FR ${(((d[2]<<8)|d[3])/100).toFixed(1)} km/h`],
+ 0x025:['SteeringAngle',d=>`${((((d[0]<<8)|d[1])<<16>>16)/10).toFixed(1)}°`],
+ 0x1F0:['BrakeRequest',d=>`active ${d[0]} · ${(d[1]/10).toFixed(1)} m/s² · warn ${d[2]}`]};
+function tx(id,dir,data){const f={t:S.t,id,dir,data};S.can.push(f);S.canN++;S.canCnt.push(S.t);if(S.can.length>300)S.can.shift();
+ if(S.dump)withOut(S.dumpOut||$('out'),()=>print(`  can0  ${hx(id,3)}   [${data.length}]  ${data.map(b=>hx(b)).join(' ')}`))}
+function dec(f){const d=DBC[f.id];return d?`${d[0]}: ${d[1](f.data)}`:'not in DBC'}
+
+/* ---------- models ---------- */
+function latency(){let l=S.pm===0?38:62;if(S.clocks)l*=0.85;if(S.thr)l*=1.6;return l}
+function step(dt){
+ S.t+=dt;
+ const cores=S.pm===0?4:2,ad=S.adas?1:0;
+ for(let i=0;i<4;i++){if(i>=cores){S.cpu[i]=-1;continue}S.cpu[i]=clamp([12,9,6,5][i]+ad*[34,22,9,6][i]*(S.pm===0?1:1.6)+(Math.random()-.5)*8,1,100)}
+ S.det.lat=latency();
+ S.gpu=S.adas&&!S.faults.lens?clamp(S.det.lat/66*100+(Math.random()-.5)*4,0,99):clamp(2+Math.random()*2,0,99);
+ const sum=S.cpu.filter(c=>c>=0).reduce((a,b)=>a+b,0),fk=S.clocks?1.15:1,cap=S.pm===0?1:0.62;
+ S.rails.cpu=sum/100*560*fk*cap+120;S.rails.gpu=S.gpu/100*3300*fk*cap+80;S.rails.in=1250+S.rails.cpu+S.rails.gpu;S.pwr=S.rails.in/1000;
+ S.temp+=dt/40*(S.amb+S.pwr*(S.fan?3:6.6)-S.temp);
+ const was=S.thr;S.thr=S.temp>85;if(S.thr!==was)logEv(S.thr?'Thermal throttling: CPU above 85 °C, clocks reduced':'Thermal throttling cleared',S.thr?'w':'g');
+ vehicle(dt);adas();bus();
+ if((S.crashed||S.stopped)&&S.endT==null)S.endT=S.t;
+ if(S.endT!=null&&S.t-S.endT>6){logEv('Scenario auto-restarts 6 s after it ends');reset()}
+ if(S.t-S.last.stat>=1){S.last.stat=S.t;S.hT.push(S.temp);S.hP.push(S.pwr);if(S.hT.length>120){S.hT.shift();S.hP.shift()}}
+}
+function vehicle(dt){
+ if(S.crashed||S.stopped)return;
+ const e=S.ego,o=S.obs,ext=S.t<S.extUntil?S.extBrake:0,dc=Math.max(S.brake,ext);
+ const a=dc>0?-dc:clamp((S.setKph/3.6-e.v)*0.8,-2,1.5);
+ e.v=Math.max(0,e.v+a*dt);S.acc=a;e.x+=e.v*dt;o.d-=(e.v-o.v)*dt;
+ if(o.d<=0.5){S.crashed=true;o.d=0.5;e.v=0;S.acc=0;logEv(`Collision with the ${o.type==='ped'?'pedestrian':'car'} at ${(S.impact||0).toFixed(0)} km/h`,'e')}
+ else if(e.v<0.05&&dc>0&&o.v===0){S.stopped=true;e.v=0;S.acc=0;logEv(`Stopped ${o.d.toFixed(1)} m short of the obstacle`,'g')}
+ S.impact=e.v*3.6}
+function adas(){
+ const D=S.det;
+ if(!S.adas){D.on=false;S.brake=0;S.eba=false;S.warn=false;D.ttc=Infinity;return}
+ if(S.t<D.next)return;
+ D.next=S.t+D.lat/1000+0.033;
+ const o=S.obs;let seen=false,conf=0;
+ if(!S.faults.lens&&!(S.faults.drop&&Math.random()<0.5)){const rg=o.type==='ped'?55:75;
+  if(o.d<rg){conf=clamp(0.97-o.d/(rg*1.6)+(Math.random()-.5)*0.06,0,0.99);seen=conf>0.45}}
+ D.conf=conf;D.on=seen;
+ if(seen){const de=o.d*(1+(Math.random()-.5)*0.04);
+  if(D.prevD!=null&&S.t-D.prevT<0.6){const vr=(D.prevD-de)/(S.t-D.prevT);D.vrel=D.vrel*0.6+vr*0.4}else D.vrel=S.ego.v-o.v*0.5;
+  D.prevD=de;D.prevT=S.t;D.d=de;D.ttc=D.vrel>0.2?de/D.vrel:Infinity}
+ else{D.prevD=null;D.ttc=Infinity}
+ const th=S.ttcTh,wasB=S.brake>0;
+ S.warn=D.ttc<th+1.2;
+ if(D.ttc<th)S.brake=6;else if(!seen||D.ttc>th+0.8)S.brake=0;
+ S.eba=S.brake>0;
+ if(S.eba&&!wasB)logEv(`AEB engaged: TTC ${D.ttc.toFixed(2)} s, BrakeRequest 6.0 m/s²`,'w');
+}
+function bus(){
+ if(S.t-S.last.can>=0.1){S.last.can=S.t;
+  if(!S.faults.busoff){
+   if(S.faults.stuck){if(S.stuckK==null)S.stuckK=S.ego.v*3.6}else S.stuckK=null;
+   const k=S.stuckK??S.ego.v*3.6,w=Math.round(k*100);S.ws=k;
+   tx(0x0B4,'Rx',[w>>8&255,w&255,w>>8&255,w&255,0,0,0,(S.canN>>1)&15]);
+   tx(0x025,'Rx',[0,0,0,0]);
+   if(S.adas)tx(0x1F0,'Tx',[S.brake>0?1:0,Math.round(S.brake*10),S.warn?1:0,0]);
+  }}
+ if(S.t-S.last.gps>=1){S.last.gps=S.t;gps()}
+}
+function gps(){
+ const dx=S.ego.x-S.gx;S.gx=S.ego.x;S.lat+=dx/111320;
+ const d=new Date(Date.UTC(2026,0,1,12,0,0)+Math.round(S.t*1000)),p2=n=>String(n).padStart(2,'0');
+ const ld=Math.floor(S.lat),lm=(S.lat-ld)*60,od=Math.floor(S.lon),om=(S.lon-od)*60;
+ const body=`GPRMC,${p2(d.getUTCHours())}${p2(d.getUTCMinutes())}${p2(d.getUTCSeconds())}.00,A,${p2(ld)}${lm.toFixed(4).padStart(7,'0')},N,${String(od).padStart(3,'0')}${om.toFixed(4).padStart(7,'0')},E,${(S.ego.v*1.943844).toFixed(1)},0.0,010126,,,A`;
+ let cs=0;for(const c of body)cs^=c.charCodeAt(0);
+ S.nmea.push(`$${body}*${hx(cs)}`);if(S.nmea.length>8)S.nmea.shift()}
+function reset(){S.endT=null;const s=SC[S.scen];S.obs={d:s.d,v:s.v,type:s.type};S.ego.v=S.setKph/3.6;S.brake=0;S.extUntil=0;S.crashed=false;S.stopped=false;S.eba=false;S.warn=false;
+ Object.assign(S.det,{on:false,conf:0,d:0,ttc:Infinity,next:0,prevD:null,vrel:0});logEv(`Scenario started: ${$('scn').selectedOptions[0].textContent} at ${S.setKph} km/h`)}
+
+/* ---------- terminal ---------- */
+function tstats(){
+ const ram=Math.round(1620+(S.adas?760:0)+Math.random()*40),f=S.pm===0?(S.thr?1224:1479):918,g=S.pm===0?(S.thr?614:921):640,T=S.temp,r=v=>Math.round(v);
+ return `RAM ${ram}/3956MB (lfb 112x4MB) SWAP 0/1978MB (cached 0MB) CPU [${S.cpu.map(c=>c<0?'off':`${r(c)}%@${f}`).join(',')}] EMC_FREQ 0% GR3D_FREQ ${r(S.gpu)}%@${g} APE 25 PLL@${(T-3).toFixed(1)}C CPU@${T.toFixed(1)}C PMIC@50C GPU@${(T-1.5).toFixed(1)}C AO@${(T+2).toFixed(1)}C thermal@${(T-.5).toFixed(2)}C POM_5V_IN ${r(S.rails.in)}/${r(S.rails.in)} POM_5V_GPU ${r(S.rails.gpu)}/${r(S.rails.gpu)} POM_5V_CPU ${r(S.rails.cpu)}/${r(S.rails.cpu)}`}
+const HELP=`Python (Jetson.GPIO):
+  import Jetson.GPIO as GPIO        GPIO.setmode(GPIO.BOARD | GPIO.BCM)
+  GPIO.setup(12, GPIO.OUT, initial=GPIO.HIGH)    GPIO.setup(18, GPIO.IN)
+  GPIO.output(12, GPIO.LOW)   GPIO.input(18)   GPIO.cleanup()
+  p = GPIO.PWM(33, 50)   p.start(7.5)   p.ChangeDutyCycle(10)   p.stop()
+Shell:
+  i2cdetect -y -r 0|1          i2cget -y <bus> <addr> <reg> [b|w]
+  candump can0 [-n N]          cansend can0 1F0#013C     ip -details link show can0
+  cat /dev/ttyTHS1             tegrastats                nvpmodel -q | -m 0|1
+  jetson_clocks [--restore]    echo 0|255 > /sys/devices/pwm-fan/target_pwm
+  adas start|stop|status       cat /proc/device-tree/model   uname -a   free -m
+  history   clear`;
+function run(line,pre='$ '){
+ const L=line.trim();if(!L)return;
+ if(pre!==null){print(pre+L,'c');S.cmdHist.push(L);if(S.cmdHist.length>60)S.cmdHist.shift();S.hi=S.cmdHist.length}
+ let m;
+ if(L==='help')return print(HELP);
+ if(L==='clear'){out.textContent='';return}
+ if(L==='history')return print(S.cmdHist.map((c,i)=>`${String(i+1).padStart(4)}  ${c}`).join('\n'));
+ if(/^import\s+Jetson\.GPIO\s+as\s+GPIO$/.test(L)||/^python3?$/.test(L))return;
+ if(m=L.match(/^GPIO\.setmode\(\s*GPIO\.(BOARD|BCM|TEGRA_SOC|CVM)\s*\)$/)){if(m[1]==='BOARD'||m[1]==='BCM'){S.gmode=m[1];S.dirty=true}else print(`NotImplementedError: GPIO.${m[1]} numbering is not simulated; use BOARD or BCM`,'w');return}
+ if(/^(print\()?GPIO\.getmode\(\)\)?$/.test(L))return print(S.gmode==='BOARD'?'10':S.gmode==='BCM'?'11':'None');
+ if(m=L.match(/^GPIO\.setup\(\s*(\d+)\s*,\s*GPIO\.(IN|OUT)(?:\s*,\s*initial\s*=\s*(GPIO\.HIGH|GPIO\.LOW|1|0))?\s*\)$/))return gSetup(+m[1],m[2],m[3]);
+ if(m=L.match(/^GPIO\.output\(\s*(\d+)\s*,\s*(GPIO\.HIGH|GPIO\.LOW|True|False|1|0)\s*\)$/))return gOut(+m[1],/HIGH|True|1/.test(m[2])?1:0);
+ if(m=L.match(/^(?:print\()?GPIO\.input\(\s*(\d+)\s*\)\)?$/))return gIn(+m[1]);
+ if(m=L.match(/^(\w+)\s*=\s*GPIO\.PWM\(\s*(\d+)\s*,\s*(\d+(?:\.\d+)?)\s*\)$/))return gPwm(m[1],+m[2],+m[3]);
+ if(m=L.match(/^(\w+)\.(start|ChangeDutyCycle)\(\s*(\d+(?:\.\d+)?)\s*\)$/))return pwmDuty(m[1],+m[3]);
+ if(m=L.match(/^(\w+)\.stop\(\)$/))return pwmStop(m[1]);
+ if(/^GPIO\.cleanup\(\)$/.test(L))return gClean();
+ if(/^GPIO\./.test(L))return print('SyntaxError or unsupported call in the simulator: type help','e');
+ if(m=L.match(/^echo\s+(\d+)\s*>\s*\/sys\/devices\/pwm-fan\/target_pwm$/)){setFan(+m[1]>0);return}
+ const a=L.split(/\s+/);
+ switch(a[0]){
+  case 'i2cdetect':{const bus=+a[a.length-1];if(bus!==0&&bus!==1)return print(`Error: Could not open file \`/dev/i2c-${a[a.length-1]}' or \`/dev/i2c/${a[a.length-1]}': No such file or directory`,'e');
+   let s='     0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f';
+   for(let r=0;r<8;r++){s+=`\n${hx(r*16).toLowerCase()}:`;for(let c=0;c<16;c++){const ad=r*16+c;s+=ad<3||ad>0x77?'   ':' '+(i2cDev(bus,ad)?hx(ad).toLowerCase():'--')}}
+   return print(s)}
+  case 'i2cget':{const bus=+a[2],ad=parseInt(a[3]),rg=parseInt(a[4]||'0'),w=a[5]==='w';
+   if(isNaN(bus)||isNaN(ad))return print('Usage: i2cget -y I2CBUS CHIP-ADDRESS [DATA-ADDRESS [MODE]]','e');
+   if(bus!==0&&bus!==1)return print(`Error: Could not open file \`/dev/i2c-${bus}'`,'e');
+   if(!i2cDev(bus,ad))return print('Error: Read failed','e');
+   const v=i2cRead(bus,ad,rg);return print('0x'+(w?hx(v&0xFFFF,4):hx(v&255)).toLowerCase())}
+  case 'candump':{if(S.faults.busoff)print('can0: bus-off, no frames (ip link shows BUS-OFF)','w');
+   const ni=a.indexOf('-n');if(ni>0){const n=+a[ni+1]||10;S.can.slice(-n).forEach(f=>print(`  can0  ${hx(f.id,3)}   [${f.data.length}]  ${f.data.map(b=>hx(b)).join(' ')}`));return}
+   S.dump=true;S.dumpOut=out;$('stopB').style.display='inline-block';return print('(live, press Ctrl+C or tap the Ctrl+C button to stop)','g')}
+  case 'cansend':{const fm=(a[2]||'').match(/^([0-9A-Fa-f]{1,3})#([0-9A-Fa-f]{0,16})$/);
+   if(a[1]!=='can0'||!fm||fm[2].length%2)return print('Usage: cansend can0 <id>#<data>   e.g. cansend can0 1F0#013C','e');
+   if(S.faults.busoff)return print('write: No buffer space available','e');
+   const id=parseInt(fm[1],16),data=(fm[2].match(/../g)||[]).map(h=>parseInt(h,16));tx(id,'Tx',data);
+   if(id===0x1F0&&data[0]===1){S.extBrake=(data[1]||0)/10;S.extUntil=S.t+1;logEv(`External BrakeRequest ${S.extBrake.toFixed(1)} m/s² via cansend (1 s timeout)`,'w')}
+   return}
+  case 'ip':{if(!L.includes('can0'))return print('Only can0 is simulated: ip -details link show can0','w');
+   return print(`3: can0: <NOARP,UP,LOWER_UP,ECHO> mtu 16 qdisc pfifo_fast state UP mode DEFAULT group default qlen 10\n    link/can  promiscuity 0\n    can state ${S.faults.busoff?'BUS-OFF':'ERROR-ACTIVE'} (berr-counter tx ${S.faults.busoff?256:0} rx 0) restart-ms 0\n    bitrate 500000 sample-point 0.875\n    mcp251x: tseg1 2..16 tseg2 2..8 sjw 1..4 brp 1..64 brp-inc 1\n    clock 8000000`)}
+  case 'tegrastats':return print(tstats());
+  case 'nvpmodel':{if(a[1]==='-q')return print(`NV Power Mode: ${S.pm===0?'MAXN':'5W'}\n${S.pm}`);
+   if(a[1]==='-m'&&(a[2]==='0'||a[2]==='1')){setPm(+a[2]);return}return print('Usage: nvpmodel -q | -m <0|1>','e')}
+  case 'jetson_clocks':{if(a[1]==='--show')return print(`SOC family:tegra210  Machine:NVIDIA Jetson Nano Developer Kit\nOnline CPUs: 0-${S.pm===0?3:1}\nGPU MaxFreq=${S.pm===0?921600000:640000000} ${S.clocks?'(locked)':'(dynamic)'}\nFAN Dynamic PWM ${S.fan?255:0}`);
+   setClocks(a[1]!=='--restore');return}
+  case 'cat':{const f=a[1]||'';
+   if(f==='/proc/device-tree/model')return print('NVIDIA Jetson Nano Developer Kit');
+   if(f==='/etc/nv_tegra_release')return print('# R32 (release), REVISION: 7.4, GCID: simulated, BOARD: t210ref, EABI: aarch64');
+   if(f==='/dev/ttyTHS1')return print(S.nmea.slice(-4).join('\n')||'(no data yet)');
+   if(f.startsWith('/sys/class/gpio/gpio')){const n=+f.replace(/\D+/g,' ').trim().split(' ')[0],p=P.find(q=>q.sys===n);return print(p&&p.mode?String(p.mode==='in'?readIn(p.n):p.v):'cat: No such file or directory','');}
+   return print(`cat: ${f}: No such file or directory (not simulated)`,'e')}
+  case 'uname':return print('Linux nano-sim 4.9.337-tegra #1 SMP PREEMPT aarch64 aarch64 aarch64 GNU/Linux');
+  case 'free':return print(`              total        used        free      shared  buff/cache   available\nMem:           3956        ${1620+(S.adas?760:0)}         ${3956-1620-(S.adas?760:0)-480}          28         480        ${3956-1620-(S.adas?760:0)-200}\nSwap:          1978           0        1978`);
+  case 'adas':{if(a[1]==='start'){setAdas(true);return}if(a[1]==='stop'){setAdas(false);return}
+   return print(`adas.service: ${S.adas?'active (running)':'inactive (dead)'} · TensorRT FP16 · ${S.det.lat.toFixed(0)} ms per frame (estimated)`)}
+  case 'jtop':openApp(S.cur||S.os,'perf');return print('jtop opened in a window','g');
+  case 'gedit':case 'code':case 'nano':case 'vim':openApp(S.cur||S.os,'ed');return print(`${a[0]}: editing ${a[1]||'blink.py'} in a window`,'g');
+  case 'gst-launch-1.0':case 'nvgstcapture-1.0':openApp(S.cur||S.os,'cam');return print('Setting pipeline to PAUSED ...\nGST_ARGUS: Running with following settings: Camera index = 0, Camera mode = 4, Output Stream W = 1280 H = 720\nSetting pipeline to PLAYING ...','g');
+  case 'exit':case 'logout':return print('logout (the simulated session stays open)','w');
+  case 'whoami':return print('jetson');
+  case 'hostname':return print('nano-sim');
+  case 'sudo':return run(a.slice(1).join(' '),null);
+ }
+ print(`bash: ${a[0]}: command not found (type help)`,'e')}
+function stopDump(){if(!S.dump)return;S.dump=false;$('stopB').style.display='none';withOut(S.dumpOut||$('out'),()=>print('^C','w'))}
+
+/* ---------- setters ---------- */
+function setPm(v){S.pm=v;$('pm').value=v;logEv(`nvpmodel: mode ${v} (${v===0?'MAXN 10W, 4 cores':'5W, 2 cores'})`);if(document.activeElement!==$('cmd'))0;print(`NVPM: power mode ${v===0?'MAXN':'5W'} set`,'g')}
+function setClocks(v){S.clocks=v;$('jcB').classList.toggle('on',v);$('jcB').setAttribute('aria-pressed',v);$('jcB').textContent=v?'jetson_clocks on':'jetson_clocks off';logEv(v?'jetson_clocks: clocks locked at maximum':'jetson_clocks restored: dynamic clocks')}
+function setFan(v){S.fan=v;$('fanB').classList.toggle('on',v);$('fanB').setAttribute('aria-pressed',v);$('fanB').textContent=v?'Fan on':'Fan off';drawFan();logEv(v?'Fan PWM 255':'Fan PWM 0, passive cooling only',v?'':'w')}
+function setAdas(v){S.adas=v;$('adasB').classList.toggle('on',v);$('adasB').setAttribute('aria-pressed',v);$('adasB').textContent=v?'ADAS app running':'ADAS app stopped';logEv(v?'adas.service started':'adas.service stopped: no AEB',v?'':'w')}
+
+/* ---------- board rendering ---------- */
+const fins=[];for(let i=0;i<19;i++){const x=166+i*15;fins.push(`<line x1="${x}" y1="108" x2="${x}" y2="258"/>`)}$('fins').innerHTML=fins.join('');
+function drawFan(){$('fan').innerHTML=`<circle cx="300" cy="183" r="62" fill="#15181b" stroke="#4c545b" stroke-width="3"/><g class="${S.fan?'spin':''}" style="transform-origin:300px 183px">${[0,72,144,216,288].map(r=>`<path d="M300 183 Q318 150 300 128 Q290 158 300 183Z" fill="#6d767e" transform="rotate(${r} 300 183)"/>`).join('')}</g><circle cx="300" cy="183" r="10" fill="#2a2f33"/>`}
+const st=document.createElement('style');st.textContent='@keyframes sp{to{transform:rotate(360deg)}}.spin{animation:sp .5s linear infinite}';document.head.appendChild(st);
+function pc(p){if(p.t==='p3'||p.t==='p5')return p.t==='p3'?'#f26b4f':'#c8322a';if(p.t==='gnd')return'#2a2a2a';if(p.t==='i2c')return'#4c8dff';if(p.t==='uart')return'#b06cff';if(RES[p.n])return'#22b8a6';
+ if(p.mode==='pwm')return'#a4e33c';if(p.mode==='out')return p.v?'#76b900':'#55603f';if(p.mode==='in')return readIn(p.n)?'#efd47a':'#86702e';return'#d8ac45'}
+function rPins(){$('pins').innerHTML=P.map(p=>{const i=Math.floor((p.n-1)/2),x=182+i*22,y=p.n%2?62:38,sel=S.sel===p.n;
+ return `<g class="pin" data-n="${p.n}" tabindex="0" role="button" aria-label="Pin ${p.n} ${p.lb}">${sel?`<circle cx="${x}" cy="${y}" r="11" fill="none" stroke="#fff" stroke-width="2.5"/>`:''}${p.n===1?`<rect x="${x-8}" y="${y-8}" width="16" height="16" rx="2" fill="${pc(p)}" stroke="#000"/>`:`<circle cx="${x}" cy="${y}" r="8" fill="${pc(p)}" stroke="#000" stroke-width="1"/>`}<circle cx="${x}" cy="${y}" r="2.6" fill="#c9a24a"/></g>`}).join('')}
+function modeTxt(p){if(RES[p.n])return 'Reserved by pinmux';if(!p.mode)return 'Not set up';if(p.mode==='pwm')return `PWM ${p.freq} Hz, duty ${p.duty}%`;return p.mode==='out'?`OUTPUT, ${p.v?'HIGH':'LOW'}`:`INPUT, reads ${readIn(p.n)?'HIGH':'LOW'}`}
+function rInsp(){const p=pin(S.sel),gp=p.t==='gpio'&&!RES[p.n];
+ let h=`<h3>Pin ${p.n} · ${esc(p.lb)}</h3><p class="mu sm">${esc(p.alt||({p3:'3.3 V supply rail',p5:'5 V supply rail',gnd:'Ground'})[p.t]||'')}${p.sys!=null?` · sysfs gpio${p.sys}`:''}${BCM[p.n]!=null?` · BCM ${BCM[p.n]}`:''}</p>`;
+ if(p.t==='gpio')h+=`<p><b>${esc(modeTxt(p))}</b></p>`;
+ if(RES[p.n])h+=`<p class="sm">${esc(RES[p.n])}. Free it by disabling SPI0 in <span class="mono">jetson-io.py</span>.</p>`;
+ if(WIRE[p.n])h+=`<p class="sm">Wired to: ${esc(WIRE[p.n])}</p>`;
+ if(p.t==='p3'||p.t==='p5')h+=`<p class="sm">Supply only. The I/O pins are 3.3 V logic and not 5 V tolerant.</p>`;
+ if(gp){const b=[`<button data-a="in">Set input</button>`,`<button data-a="out">Set output</button>`];
+  if(p.mode==='out')b.push(`<button data-a="hi" class="${p.v?'on':''}">Drive HIGH</button>`,`<button data-a="lo" class="${p.v?'':'on'}">Drive LOW</button>`);
+  if(p.mode==='in'&&!WIRE[p.n])b.push(`<button data-a="xh">External HIGH</button>`,`<button data-a="xl">External LOW</button>`);
+  if(PWMOK.includes(p.n))b.push(`<button data-a="pwm">PWM 50 Hz, 7.5 %</button>`);
+  h+=`<div class="acts">${b.join('')}</div>`;
+  const nm=p.n===33?'servo':'p'+p.n,lines=[`GPIO.setmode(GPIO.BOARD)`];
+  if(p.mode==='in')lines.push(`GPIO.setup(${p.n}, GPIO.IN)`,`GPIO.input(${p.n})  # ${readIn(p.n)}`);
+  else if(p.mode==='pwm')lines.push(`GPIO.setup(${p.n}, GPIO.OUT)`,`${nm} = GPIO.PWM(${p.n}, ${p.freq})`,`${nm}.start(${p.duty})`);
+  else lines.push(`GPIO.setup(${p.n}, GPIO.OUT)`,`GPIO.output(${p.n}, GPIO.${p.v?'HIGH':'LOW'})`);
+  h+=`<div class="code">${esc(lines.join('\n'))}</div>`}
+ $('insp').innerHTML=h}
+function ensureMode(){if(!S.gmode){run('import Jetson.GPIO as GPIO');run('GPIO.setmode(GPIO.BOARD)')}}
+$('insp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=S.sel,p=pin(n),a=b.dataset.a;
+ if(a==='xh'||a==='xl'){p.ext=a==='xh'?1:0;logEv(`Pin ${n} driven ${p.ext?'HIGH':'LOW'} externally`);S.dirty=true;return}
+ if(S.gmode==='BCM'&&a!=='xh'){run('GPIO.cleanup()')}
+ ensureMode();
+ if(a==='in')run(`GPIO.setup(${n}, GPIO.IN)`);
+ if(a==='out')run(`GPIO.setup(${n}, GPIO.OUT)`);
+ if(a==='hi')run(`GPIO.output(${n}, GPIO.HIGH)`);
+ if(a==='lo')run(`GPIO.output(${n}, GPIO.LOW)`);
+ if(a==='pwm'){const nm=n===33?'servo':'p'+n;if(p.mode!=='out'&&p.mode!=='pwm')run(`GPIO.setup(${n}, GPIO.OUT)`);if(p.mode==='pwm')run(`${nm}.stop()`);run(`${nm} = GPIO.PWM(${n}, 50)`);run(`${nm}.start(7.5)`)}});
+$('pins').addEventListener('click',e=>{const g=e.target.closest('.pin');if(g){S.sel=+g.dataset.n;S.dirty=true}});
+$('pins').addEventListener('keydown',e=>{const g=e.target.closest('.pin');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();S.sel=+g.dataset.n;S.dirty=true;rAll();const f=$('pins').querySelector(`[data-n="${S.sel}"]`);f&&f.focus()}});
+function rHarn(){const l=pin(12),on=l.mode==='out'&&l.v===1;$('ledC').setAttribute('fill',on?'#ff3b3b':'#4a1d1d');$('ledS').textContent=on?'on · pin HIGH':'off';
+ const b=pin(18);$('btnS').textContent=`${S.btn?'pressed':'released'} · reads ${S.btn?'LOW':'HIGH'}${b.mode==='in'?'':b.mode==='out'?' · pin is an OUTPUT!':' · pin not set up'}`;
+ const s=pin(33),ang=s.mode==='pwm'&&s.freq?clamp((s.duty-2.5)/10*180,0,180):null;
+ if(ang==null){$('srvS').textContent='idle, no PWM';$('srvN').setAttribute('transform','rotate(0 44 44)')}else{$('srvN').setAttribute('transform',`rotate(${(ang-90).toFixed(1)} 44 44)`);$('srvS').textContent=`${ang.toFixed(0)}° · duty ${s.duty}%`}
+ $('canS').textContent=`can0 ${S.faults.busoff?'BUS-OFF':'ERROR-ACTIVE'} · 500 kbit/s`}
+function rAll(){rPins();rInsp();rHarn();S.dirty=false}
+
+const bp=$('btnP');
+const press=v=>{if(S.btn===v)return;S.btn=v;bp.classList.toggle('on',v);bp.setAttribute('aria-pressed',v);if(v&&pin(18).mode==='out'&&pin(18).v)logEv('Contention on pin 18: output HIGH while the button pulls it to GND','e');S.dirty=true};
+bp.addEventListener('pointerdown',e=>{e.preventDefault();press(true)});['pointerup','pointerleave','pointercancel'].forEach(t=>bp.addEventListener(t,()=>press(false)));
+bp.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();press(true)}});bp.addEventListener('keyup',()=>press(false));
+
+/* ---------- camera ---------- */
+const cv=$('cam'),cx=cv.getContext('2d');
+function draw(){
+ const W=cv.clientWidth,H=Math.round(W*9/16),dpr=window.devicePixelRatio||1;if(!W)return;
+ if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ cx.setTransform(dpr,0,0,dpr,0,0);const fs=Math.max(12,W/48);
+ const T=(s,x,y,c,al,b)=>{cx.font=`${b?600:500} ${fs}px Red Hat Text,sans-serif`;cx.textAlign=al||'left';cx.fillStyle=c;cx.fillText(s,x,y)};
+ const tag=(s,x,y,bg)=>{cx.font=`600 ${fs}px Red Hat Text,sans-serif`;const w=cx.measureText(s).width+14;cx.fillStyle=bg;cx.fillRect(x,y,w,fs+10);cx.fillStyle='#fff';cx.textAlign='left';cx.fillText(s,x+7,y+fs+2);return w};
+ if(S.faults.lens){cx.fillStyle='#050505';cx.fillRect(0,0,W,H);T('No image: lens blocked (injected fault)',W/2,H/2,'#ff8a8a','center',1);tag('CAM0 · IMX219 1280×720',10,10,'rgba(0,0,0,.6)');return}
+ const hz=H*0.42;let g=cx.createLinearGradient(0,0,0,hz);g.addColorStop(0,'#6fa9dc');g.addColorStop(1,'#d6e9f5');cx.fillStyle=g;cx.fillRect(0,0,W,hz);
+ cx.fillStyle='#a9c9ad';cx.beginPath();cx.moveTo(0,hz);cx.quadraticCurveTo(W*.22,hz-H*.09,W*.48,hz);cx.quadraticCurveTo(W*.76,hz-H*.07,W,hz);cx.fill();
+ g=cx.createLinearGradient(0,hz,0,H);g.addColorStop(0,'#7da463');g.addColorStop(1,'#4f7a3b');cx.fillStyle=g;cx.fillRect(0,hz,W,H-hz);
+ const rw=s=>W*(0.025+0.48*s),yOf=d=>hz+(H-hz)*(6/(d+6)),sOf=y=>(y-hz)/(H-hz);
+ cx.fillStyle='#3b4045';cx.beginPath();cx.moveTo(W/2-rw(0),hz);cx.lineTo(W/2+rw(0),hz);cx.lineTo(W/2+rw(1),H);cx.lineTo(W/2-rw(1),H);cx.fill();
+ cx.strokeStyle='#ecece4';cx.lineWidth=2;cx.beginPath();cx.moveTo(W/2-rw(0)*.95,hz);cx.lineTo(W/2-rw(1)*.95,H);cx.moveTo(W/2+rw(0)*.95,hz);cx.lineTo(W/2+rw(1)*.95,H);cx.stroke();
+ cx.fillStyle='#f2f2ea';const off=S.ego.x%10;
+ for(let d=-off;d<140;d+=10){const d1=Math.max(d,0.2),d2=d+3.5;if(d2<=0.2)continue;const y1=yOf(d1),y2=yOf(d2),a=sOf(y1),b=sOf(y2);
+  for(const sg of[-1,1]){const xm1=W/2+sg*rw(a)*.48,xm2=W/2+sg*rw(b)*.48;cx.beginPath();cx.moveTo(xm1-a*4,y1);cx.lineTo(xm1+a*4,y1);cx.lineTo(xm2+b*4,y2);cx.lineTo(xm2-b*4,y2);cx.fill()}}
+ const o=S.obs,y=yOf(Math.max(o.d,0.4)),s=sOf(y),ppm=2*rw(s)/7,X=W/2;let bw,bh;
+ cx.fillStyle='rgba(0,0,0,.28)';
+ if(o.type==='car'){bw=1.8*ppm;bh=1.45*ppm;cx.beginPath();cx.ellipse(X,y,bw*.62,bh*.12,0,0,7);cx.fill();
+  cx.fillStyle='#b8312f';cx.beginPath();cx.roundRect(X-bw/2,y-bh,bw,bh*.92,bh*.14);cx.fill();
+  cx.fillStyle='#1f2a33';cx.beginPath();cx.roundRect(X-bw*.38,y-bh*.98,bw*.76,bh*.36,bh*.08);cx.fill();
+  cx.fillStyle=S.obs.v===0?'#ffd6cf':'#ff5a4a';cx.fillRect(X-bw*.46,y-bh*.5,bw*.16,bh*.1);cx.fillRect(X+bw*.3,y-bh*.5,bw*.16,bh*.1);
+  cx.fillStyle='#e8e4d8';cx.fillRect(X-bw*.14,y-bh*.3,bw*.28,bh*.1);cx.fillStyle='#141414';cx.fillRect(X-bw*.46,y-bh*.1,bw*.18,bh*.12);cx.fillRect(X+bw*.28,y-bh*.1,bw*.18,bh*.12)}
+ else{bw=.6*ppm;bh=1.75*ppm;cx.beginPath();cx.ellipse(X,y,bw*.6,bh*.04,0,0,7);cx.fill();
+  cx.fillStyle='#2c2c34';cx.fillRect(X-bw*.3,y-bh*.48,bw*.22,bh*.48);cx.fillRect(X+bw*.08,y-bh*.48,bw*.22,bh*.48);
+  cx.fillStyle='#e0702a';cx.beginPath();cx.roundRect(X-bw*.42,y-bh*.86,bw*.84,bh*.42,bw*.15);cx.fill();
+  cx.fillStyle='#c98a63';cx.beginPath();cx.arc(X,y-bh*.92,bw*.22,0,7);cx.fill()}
+ cx.fillStyle='#16191d';cx.beginPath();cx.moveTo(0,H);cx.quadraticCurveTo(W/2,H-H*.16,W,H);cx.fill();
+ const D=S.det;
+ if(S.adas&&D.on&&!S.crashed){const c=S.eba?'#ff4b4b':'#a4e33c';cx.strokeStyle=c;cx.lineWidth=2.5;const pad=4;cx.strokeRect(X-bw/2-pad,y-bh-pad,bw+pad*2,bh+pad*2);
+  tag(`${o.type==='ped'?'person':'car'} ${D.conf.toFixed(2)} · ${D.d.toFixed(1)} m`,Math.max(4,Math.min(W-200,X-bw/2-pad)),Math.max(4,y-bh-pad-fs-14),S.eba?'#c62828':'#3d6a00')}
+ tag('CAM0 · IMX219 1280×720 · simulated',10,10,'rgba(0,0,0,.55)');
+ if(S.adas){cx.font=`600 ${fs}px Red Hat Text,sans-serif`;const s2=`TensorRT FP16 ${D.lat.toFixed(0)} ms (est.)`;const w=cx.measureText(s2).width+14;tag(s2,W-w-10,10,'rgba(0,0,0,.55)')}
+ if(S.crashed){cx.fillStyle='rgba(198,40,40,.55)';cx.fillRect(0,0,W,H);T('COLLISION',W/2,H/2,'#fff','center',1);T('Restart the scenario, or check the AEB threshold and faults',W/2,H/2+fs*1.6,'#fff','center')}
+ else if(S.stopped){tag(`Stopped ${S.obs.d.toFixed(1)} m short`,W/2-90,H-fs*3.2,'#3d6a00')}
+ else if(S.eba){tag('AEB braking · 6.0 m/s²',W/2-90,H-fs*3.2,'#c62828')}
+ else if(S.warn){tag('Forward collision warning',W/2-100,H-fs*3.2,'#b07800')}
+ if(S.t<S.extUntil&&!S.crashed&&!S.stopped)tag(`External BrakeRequest ${S.extBrake.toFixed(1)} m/s²`,10,H-fs*3.2,'#6b2fb0');
+}
+
+/* ---------- UI refresh ---------- */
+function rRo(){const D=S.det,kph=S.ego.v*3.6,ttc=isFinite(D.ttc)?D.ttc.toFixed(2)+' s':'–';
+ const it=[['Ego speed',kph.toFixed(1)+' km/h',''],['Distance (truth)',S.obs.d.toFixed(1)+' m',S.obs.d<10?'hot':''],['TTC (estimated)',ttc,isFinite(D.ttc)&&D.ttc<S.ttcTh?'hot':''],
+  ['Detection',S.adas?(D.on?`${D.conf.toFixed(2)} conf`:'none'):'app stopped',D.on?'ok':''],['Inference',S.adas?`${D.lat.toFixed(0)} ms est.`:'–',''],['Brake',S.crashed?'collision':S.stopped?'stopped':S.eba?'AEB 6.0 m/s²':S.t<S.extUntil?'external':'released',S.eba||S.crashed?'hot':S.stopped?'ok':'']];
+ $('ro').innerHTML=it.map(([a,b,c])=>`<div class="${c}"><small>${a}</small><b>${esc(b)}</b></div>`).join('');
+ const v=[['Vehicle.Speed',`${S.faults.busoff?'stale':S.ws.toFixed(1)} km/h`,'CAN 0x0B4 → CAN provider'],['Vehicle.Acceleration.Longitudinal',`${S.faults.nack?'stale':S.acc.toFixed(2)} m/s²`,'MPU6050 over I2C'],
+  ['Vehicle.ADAS.EBA.IsEngaged',String(S.eba),'adas.service'],['Vehicle.ADAS.ObstacleDetection.IsWarning',String(S.warn),'adas.service'],['Vehicle.ADAS.ObstacleDetection.Distance',S.det.on?S.det.d.toFixed(1)+' m':'–','adas.service · custom'],
+  ['Vehicle.CurrentLocation.Latitude',S.lat.toFixed(6),'GPS on /dev/ttyTHS1']];
+ $('vss').innerHTML=v.map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td class="mu">${r[2]}</td></tr>`).join('')}
+function rBus(){
+ const ax=clamp(S.acc/9.81,-2,2),rows=[[1,0x68,'MPU6050 IMU',S.faults.nack?'no response':`ax ${ax.toFixed(2)} g · die ${(S.temp-6).toFixed(1)} °C`,!S.faults.nack],
+  [1,0x76,'BME280',`${S.amb.toFixed(1)} °C · 1009 hPa · 41 %RH`,true],[1,0x40,'INA3221',`5.00 V · ${(S.rails.in/5000).toFixed(2)} A`,true],[0,0x40,'PCA9685',`MODE1 0x11 · sleep`,true]];
+ $('i2cT').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="mono">0x${hx(r[1]).toLowerCase()}</td><td>${r[2]}</td><td>${esc(r[3])}</td><td><span class="st ${r[4]?'':'bad'}">${r[4]?'ACK':'NACK'}</span></td></tr>`).join('');
+ S.canCnt=S.canCnt.filter(t=>t>S.t-1);
+ $('canR').textContent=S.faults.busoff?'BUS-OFF · 0 frames/s':`${S.canCnt.length} frames/s · ERROR-ACTIVE`;
+ $('canT').innerHTML=S.faults.busoff&&!S.can.length?'':S.can.slice(-9).reverse().map(f=>`<tr><td>${f.t.toFixed(2)}</td><td class="mono">${hx(f.id,3)}</td><td>${f.dir}</td><td class="mono">${f.data.map(b=>hx(b)).join(' ')}</td><td>${esc(dec(f))}</td></tr>`).join('')+(S.faults.busoff?`<tr><td colspan="5" style="color:var(--hot)">Bus-off: controller stopped transmitting, no frames received</td></tr>`:'');
+ $('nmea').textContent=S.nmea.join('\n')}
+function spark(id,arr,lo,hi){const p=$(id).querySelector('path');if(arr.length<2){p.setAttribute('d','');return}
+ const n=120;p.setAttribute('d',arr.map((v,i)=>`${i?'L':'M'}${((i+n-arr.length)/(n-1)*300).toFixed(1)} ${(66-clamp((v-lo)/(hi-lo),0,1)*62).toFixed(1)}`).join(''))}
+function rSys(){
+ $('vTemp').textContent=S.temp.toFixed(1)+' °C';$('tTemp').classList.toggle('hot',S.thr);
+ $('vPwr').textContent=S.pwr.toFixed(2)+' W';$('vGpu').textContent=Math.round(S.gpu)+' %';
+ const f=S.pm===0?(S.thr?1224:1479):918;$('vClk').textContent=`${f} MHz${S.clocks?' locked':''}${S.thr?' · throttled':''}`;
+ $('cores').innerHTML=S.cpu.map((c,i)=>`<div class="cr"><span>CPU${i}</span><div class="tr"><i style="width:${c<0?0:c.toFixed(0)}%"></i></div><span class="mono">${c<0?'off':Math.round(c)+'%'}</span></div>`).join('');
+ spark('spT',S.hT,20,95);spark('spP',S.hP,0,8);
+ $('clk').textContent='t '+tm(S.t);$('pmChip').textContent=S.pm===0?'MAXN 10W':'5W';$('tChip').textContent=`CPU ${S.temp.toFixed(1)} °C`;$('tChip').classList.toggle('hot',S.thr)}
+function rLog(){$('evl').innerHTML=S.log.map(l=>`<li class="${l.c}"><span class="mono mu sm">${tm(l.t)}</span> ${esc(l.m)}</li>`).join('')||'<li class="mu">No events yet</li>'}
+
+/* ---------- controls ---------- */
+$('tf').addEventListener('submit',e=>{e.preventDefault();S.cur=S.os;const v=$('cmd').value;$('cmd').value='';run(v);if(S.dirty)rAll()});
+$('cmd').addEventListener('keydown',e=>{
+ if(e.ctrlKey&&(e.key==='c'||e.key==='C')&&S.dump){e.preventDefault();stopDump();return}
+ if(e.key==='ArrowUp'){e.preventDefault();if(S.hi>0){S.hi--;$('cmd').value=S.cmdHist[S.hi]||''}}
+ if(e.key==='ArrowDown'){e.preventDefault();if(S.hi<S.cmdHist.length){S.hi++;$('cmd').value=S.cmdHist[S.hi]||''}}});
+$('qk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='stopB'){stopDump();return}if(/^(GPIO|servo)/.test(b.dataset.c))ensureMode();run(b.dataset.c);if(S.dirty)rAll()});
+$('stopB').addEventListener('keydown',()=>{});
+$('run').addEventListener('click',()=>{S.run=!S.run;const b=$('run');b.classList.toggle('on',S.run);b.setAttribute('aria-pressed',S.run);b.textContent=S.run?'Running':'Paused'});
+$('spd').addEventListener('change',e=>{S.spd=+e.target.value});
+$('scn').addEventListener('change',e=>{S.scen=e.target.value;reset()});
+$('sp').addEventListener('input',e=>{S.setKph=+e.target.value;$('spO').textContent=S.setKph+' km/h'});
+$('tt').addEventListener('input',e=>{S.ttcTh=+e.target.value;$('ttO').textContent=S.ttcTh.toFixed(1)+' s'});
+$('rst').addEventListener('click',reset);
+$('adasB').addEventListener('click',()=>{print('$ adas '+(S.adas?'stop':'start'),'c');setAdas(!S.adas)});
+$('pm').addEventListener('change',e=>{print(`$ sudo nvpmodel -m ${e.target.value}`,'c');setPm(+e.target.value)});
+$('amb').addEventListener('input',e=>{S.amb=+e.target.value;$('ambO').textContent=S.amb+' °C'});
+$('jcB').addEventListener('click',()=>{print(`$ sudo jetson_clocks${S.clocks?' --restore':''}`,'c');setClocks(!S.clocks)});
+$('fanB').addEventListener('click',()=>{print(`$ echo ${S.fan?0:255} | sudo tee /sys/devices/pwm-fan/target_pwm`,'c');setFan(!S.fan)});
+const FN={nack:'MPU6050 I2C NACK',busoff:'can0 BUS-OFF',lens:'Camera lens blocked',drop:'Camera frame drops',stuck:'Wheel-speed stuck'};
+Object.keys(FN).forEach(k=>$('f-'+k).addEventListener('change',e=>{S.faults[k]=e.target.checked;logEv(`Fault ${e.target.checked?'injected':'cleared'}: ${FN[k]}`,e.target.checked?'e':'g');S.dirty=true}));
+
+/* ---------- OS screens: window manager ---------- */
+S.os='ub';S.cur='ub';
+const WM={z:10},D={ub:{wins:{}},w:{wins:{}}},T={};
+const IC={
+ term:o=>`<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="5" width="28" height="22" rx="4" fill="${o==='ub'?'#2c001e':'#1b1b1b'}" stroke="${o==='ub'?'#ddd':'#888'}" stroke-width="1.5"/><path d="M8 12l5 4-5 4" stroke="${o==='ub'?'#8ae234':'#16c60c'}" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 21h8" stroke="#eee" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+ perf:()=>`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="13" fill="#13202a" stroke="#76b900" stroke-width="2"/><path d="M7 21a9 9 0 0 1 18 0" stroke="#3a4a55" stroke-width="3" fill="none"/><path d="M7 21a9 9 0 0 1 12-8.5" stroke="#76b900" stroke-width="3" fill="none"/><path d="M16 21l5-7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`,
+ ed:o=>`<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 3h12l6 6v20H8z" fill="#f5f5f5" stroke="#999"/><path d="M20 3v6h6" fill="#ddd" stroke="#999"/><path d="M11 14h11M11 18h11M11 22h7" stroke="${o==='ub'?'#e95420':'#0067c0'}" stroke-width="2"/></svg>`,
+ cam:()=>`<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="9" width="26" height="17" rx="4" fill="#333" stroke="#bbb"/><rect x="11" y="5" width="10" height="5" rx="1.5" fill="#555"/><circle cx="16" cy="17.5" r="5.5" fill="#1d4f7a" stroke="#eee" stroke-width="1.5"/><circle cx="17.5" cy="16" r="1.5" fill="#fff"/></svg>`};
+const APPS={term:'Terminal',perf:'jtop performance',ed:'Script editor',cam:'Camera'};
+const LV=[{pm:1,c:false,n:'Power saver',d:'5W · 2 cores up to 918 MHz · GPU up to 640 MHz · DVFS',h:22},
+ {pm:1,c:true,n:'5W locked',d:'5W · clocks pinned at the mode maximum',h:42},
+ {pm:0,c:false,n:'Balanced',d:'MAXN · 4 cores up to 1479 MHz · GPU up to 921 MHz · DVFS',h:68},
+ {pm:0,c:true,n:'Maximum',d:'MAXN + jetson_clocks · 1479 MHz CPU, 921 MHz GPU, fixed',h:100}];
+const SCRIPT=`# blink.py: Jetson.GPIO calls, time.sleep and for-range loops run here
+import Jetson.GPIO as GPIO
+import time
+
+GPIO.setmode(GPIO.BOARD)
+GPIO.setup(12, GPIO.OUT)
+for i in range(5):
+    GPIO.output(12, GPIO.HIGH)
+    time.sleep(0.3)
+    GPIO.output(12, GPIO.LOW)
+    time.sleep(0.3)
+servo.ChangeDutyCycle(12.5)
+time.sleep(1)
+servo.ChangeDutyCycle(7.5)
+print(GPIO.input(18))
+`;
+function focusW(d){d.style.zIndex=++WM.z}
+function updRun(os){const bar=$(os==='ub'?'ubDock':'wIcons');bar.querySelectorAll('[data-app]').forEach(b=>b.classList.toggle('run',!D[os].wins[b.dataset.app].classList.contains('hide')))}
+function openApp(os,k){if(os!==S.os)setOS(os);const d=D[os].wins[k];d.classList.remove('hide');focusW(d);fit(os);updRun(os);if(k==='term')setTimeout(()=>T[os].inp.focus({preventScroll:true}),0)}
+function toggleApp(os,k){const d=D[os].wins[k];if(d.classList.contains('hide'))return openApp(os,k);if(+d.style.zIndex===WM.z){d.classList.add('hide');updRun(os)}else openApp(os,k)}
+function mkWin(os,k,title,x,y,w,h,content,open){
+ const area=D[os].area,d=document.createElement('div');d.className='wn'+(open?'':' hide');
+ d.innerHTML=`<div class="tt"><span class="ttl"></span><button class="mn" aria-label="Minimize">–</button><button class="mx" aria-label="Maximize">□</button><button class="x" aria-label="Close">×</button></div><div class="bd"></div><div class="rz" aria-hidden="true"></div>`;
+ d.querySelector('.ttl').textContent=title;d.querySelector('.bd').appendChild(content);
+ Object.assign(d.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',zIndex:++WM.z});
+ area.appendChild(d);
+ d.addEventListener('pointerdown',()=>focusW(d),true);
+ const tt=d.querySelector('.tt'),rz=d.querySelector('.rz');
+ const drag=(el,move)=>el.addEventListener('pointerdown',e=>{if(e.target.closest('button')||d.classList.contains('max'))return;e.preventDefault();el.setPointerCapture(e.pointerId);
+  const s={x:e.clientX,y:e.clientY,l:d.offsetLeft,t:d.offsetTop,w:d.offsetWidth,h:d.offsetHeight};
+  const mv=ev=>move(ev.clientX-s.x,ev.clientY-s.y,s);
+  const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up)};
+  el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)});
+ drag(tt,(dx,dy,s)=>{d.style.left=clamp(s.l+dx,80-s.w,area.clientWidth-80)+'px';d.style.top=clamp(s.t+dy,0,area.clientHeight-34)+'px'});
+ drag(rz,(dx,dy,s)=>{d.style.width=clamp(s.w+dx,240,area.clientWidth-s.l)+'px';d.style.height=clamp(s.h+dy,140,area.clientHeight-s.t)+'px'});
+ tt.addEventListener('dblclick',e=>{if(!e.target.closest('button'))d.classList.toggle('max')});
+ d.querySelector('.mn').addEventListener('click',()=>{d.classList.add('hide');updRun(os)});
+ d.querySelector('.x').addEventListener('click',()=>{d.classList.add('hide');if(!d.dataset.auto)d.classList.remove('max');updRun(os)});
+ d.querySelector('.mx').addEventListener('click',()=>d.classList.toggle('max'));
+ return d}
+function fit(os){const area=D[os].area,aw=area.clientWidth;if(!aw)return;const narrow=aw<700;
+ Object.values(D[os].wins).forEach(d=>{
+  if(narrow){if(!d.classList.contains('max')){d.classList.add('max');d.dataset.auto='1'}return}
+  if(d.dataset.auto){d.classList.remove('max');delete d.dataset.auto}
+  if(d.offsetWidth>aw-8)d.style.width=(aw-16)+'px';
+  if(d.offsetLeft+d.offsetWidth>aw)d.style.left=Math.max(0,aw-d.offsetWidth-8)+'px'})}
+function setOS(os){S.os=os;$('scrU').hidden=os!=='ub';$('scrW').hidden=os!=='w';
+ [['osU','ub'],['osW','w']].forEach(([id,o])=>{$(id).classList.toggle('on',o===os);$(id).setAttribute('aria-pressed',o===os)});fit(os)}
+
+function mkTerm(os){
+ const w=document.createElement('div');w.className='tm';
+ w.innerHTML=`<div class="to" role="log"></div><form autocomplete="off"><span class="pp">jetson@nano-sim:~$</span><input aria-label="Command, ${os==='ub'?'Ubuntu':'Windows'} terminal" autocapitalize="off" spellcheck="false"></form>`;
+ const o=w.querySelector('.to'),inp=w.querySelector('input');let hi=0;
+ w.querySelector('form').addEventListener('submit',e=>{e.preventDefault();S.cur=os;const v=inp.value;inp.value='';withOut(o,()=>run(v));hi=S.cmdHist.length;if(S.dirty)rAll()});
+ inp.addEventListener('focus',()=>{hi=S.cmdHist.length});
+ inp.addEventListener('keydown',e=>{
+  if(e.ctrlKey&&(e.key==='c'||e.key==='C')){e.preventDefault();if(S.dump)stopDump();else if(S.scriptRun)S.scriptStop=true;return}
+  if(e.key==='ArrowUp'){e.preventDefault();if(hi>0){hi--;inp.value=S.cmdHist[hi]||''}}
+  if(e.key==='ArrowDown'){e.preventDefault();if(hi<S.cmdHist.length){hi++;inp.value=S.cmdHist[hi]||''}}});
+ o.addEventListener('click',()=>{if(!String(getSelection()))inp.focus({preventScroll:true})});
+ withOut(o,()=>{
+  if(os==='w'){print('PowerShell 7.4','g');print('PS C:\\Users\\dev> ssh jetson@192.168.55.1','c');print('Authenticated to 192.168.55.1 using public key ~/.ssh/id_ed25519');}
+  print('Welcome to Ubuntu 18.04.6 LTS (GNU/Linux 4.9.337-tegra aarch64)');
+  print(' * L4T R32.7.4 · NVIDIA Jetson Nano Developer Kit (simulated)');
+  print("Try: jtop, gedit blink.py, gst-launch-1.0, tegrastats, candump can0, help",'g')});
+ return {el:w,o,inp}}
+function mkPerf(){
+ const d=document.createElement('div');d.className='jt';
+ const row=(l,k,c)=>`<div class="row"><span>${l}</span><div class="tr"><i class="${c||''}" data-k="${k}b"></i></div><span data-k="${k}v"></span></div>`;
+ d.innerHTML=`<div class="lv">${LV.map((l,i)=>`<button data-lv="${i}" aria-label="Performance level ${l.n}"><i style="height:${Math.round(6+l.h*.3)}px"></i><b>${l.n}</b></button>`).join('')}</div>
+ <div class="st2"><span data-k="lvd"></span><span data-k="fps"></span><span data-k="thr" class="thr"></span></div>
+ <h4>CPU · 4× Cortex-A57</h4>${row('CPU0','c0')}${row('CPU1','c1')}${row('CPU2','c2')}${row('CPU3','c3')}
+ <h4>GPU · 128-core Maxwell</h4>${row('GR3D','g','g')}
+ <h4>Memory</h4>${row('RAM','r','g')}
+ <h4>Thermal and power</h4>${row('CPU °C','t','r')}${row('5V_IN','p')}${row('5V_GPU','pg','g')}${row('5V_CPU','pc')}
+ <div class="bt"><button data-a="jc">jetson_clocks</button><button data-a="fan">Fan</button></div>`;
+ d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.lv){const l=LV[+b.dataset.lv];if(S.pm!==l.pm)setPm(l.pm);if(S.clocks!==l.c)setClocks(l.c)}
+  else if(b.dataset.a==='jc')setClocks(!S.clocks);else if(b.dataset.a==='fan')setFan(!S.fan);rPerf()});
+ return d}
+function mkEd(os){
+ const d=document.createElement('div');d.className='ed '+os;
+ d.innerHTML=`<div class="eb"><button class="go">Run on Jetson</button><button class="rs">Reset sample</button><span>python3 blink.py · output goes to the terminal</span></div><textarea id="ed-${os}" spellcheck="false" aria-label="Python script blink.py"></textarea>`;
+ const ta=d.querySelector('textarea');ta.value=SCRIPT;
+ d.querySelector('.go').addEventListener('click',e=>{openApp(os,'term');runScript(ta.value,os)});
+ d.querySelector('.rs').addEventListener('click',()=>{ta.value=SCRIPT});
+ ta.addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();ta.setRangeText('    ',ta.selectionStart,ta.selectionEnd,'end')}});
+ return d}
+function mkCam(os){const d=document.createElement('div');d.className='cm';
+ d.innerHTML=`<canvas class="mir" aria-label="Camera stream mirror"></canvas><p>${os==='ub'?'gst-launch-1.0 nvarguscamerasrc sensor-id=0 ! video/x-raw(memory:NVMM),width=1280,height=720,framerate=30/1 ! nvvidconv ! xvimagesink':'rtsp://192.168.55.1:8554/cam0 · H.264 from omxh264enc · ~120 ms glass-to-glass (est.)'}</p>`;return d}
+async function runScript(src,os){
+ const btns=document.querySelectorAll('.ed .go');
+ if(S.scriptRun){S.scriptStop=true;return}
+ const L=src.split('\n'),prog=[];
+ for(let i=0;i<L.length;i++){const raw=L[i],t=raw.trim();if(!t||t.startsWith('#'))continue;
+  const m=t.match(/^for\s+\w+\s+in\s+range\(\s*(\d+)\s*\)\s*:$/);
+  if(m&&!/^\s/.test(raw)){const body=[];while(i+1<L.length&&(/^\s+\S/.test(L[i+1])||!L[i+1].trim())){i++;const b=L[i].trim();if(b&&!b.startsWith('#'))body.push({s:b,n:i+1})}
+   for(let k=0;k<Math.min(+m[1],200);k++)prog.push(...body);continue}
+  if(/^\s/.test(raw)){prog.push({err:`IndentationError: unexpected indent`,n:i+1});break}
+  prog.push({s:t,n:i+1})}
+ const o=T[os].o;S.scriptRun=true;S.scriptStop=false;btns.forEach(b=>b.textContent='Stop');
+ withOut(o,()=>print('$ python3 blink.py','c'));let ok=true;
+ for(const st of prog){if(S.scriptStop)break;
+  if(st.err){withOut(o,()=>print(`  File "blink.py", line ${st.n}\n${st.err}`,'e'));ok=false;break}
+  if(/^import\s+(time|Jetson\.GPIO\s+as\s+GPIO)$/.test(st.s))continue;
+  const sl=st.s.match(/^time\.sleep\(\s*(\d*\.?\d+)\s*\)$/);
+  if(sl){await new Promise(r=>setTimeout(r,clamp(+sl[1],0,10)*1000/S.spd));continue}
+  const n0=o.querySelectorAll('.e').length;
+  withOut(o,()=>run(st.s,null));if(S.dirty)rAll();
+  if(o.querySelectorAll('.e').length>n0){withOut(o,()=>print(`  Traceback: File "blink.py", line ${st.n}, in <module>`,'e'));ok=false;break}
+  await new Promise(r=>setTimeout(r,20))}
+ withOut(o,()=>print(S.scriptStop?'KeyboardInterrupt':ok?'Process finished with exit code 0':'Process finished with exit code 1',S.scriptStop||!ok?'w':'g'));
+ S.scriptRun=false;btns.forEach(b=>b.textContent='Run on Jetson')}
+function buildDesk(os){
+ D[os].area=$(os==='ub'?'ubArea':'wArea');
+ const L=os==='ub'?{term:[16,16,540,310,1],perf:[572,16,520,500,1],ed:[16,342,540,300,1],cam:[300,110,520,330,0]}:{term:[24,20,600,350,1],perf:[640,24,500,500,1],ed:[70,230,560,320,0],cam:[380,90,540,350,0]};
+ const ti=os==='ub'?{term:'jetson@nano-sim: ~',perf:'jtop · jetson-stats',ed:'blink.py · Text Editor',cam:'CAM0 · nvarguscamerasrc preview'}:{term:'Windows Terminal · ssh jetson@192.168.55.1',perf:'jtop over SSH · 192.168.55.1',ed:'blink.py · Remote SSH: nano-sim',cam:'RTSP viewer · rtsp://192.168.55.1:8554/cam0'};
+ T[os]=mkTerm(os);
+ const C={term:T[os].el,perf:mkPerf(),ed:mkEd(os),cam:mkCam(os)};
+ for(const k in L){const [x,y,w,h,op]=L[k];D[os].wins[k]=mkWin(os,k,ti[k],x,y,w,h,C[k],op)}
+ const bar=$(os==='ub'?'ubDock':'wIcons');
+ bar.innerHTML=Object.keys(APPS).map(k=>`<button class="ic" data-app="${k}" aria-label="${APPS[k]}" title="${APPS[k]}">${IC[k](os)}</button>`).join('');
+ bar.addEventListener('click',e=>{const b=e.target.closest('[data-app]');if(b)toggleApp(os,b.dataset.app)});
+ updRun(os)}
+function rPerf(){
+ const li=LV.findIndex(l=>l.pm===S.pm&&l.c===S.clocks),f=S.pm===0?(S.thr?1224:1479):918,g=S.pm===0?(S.thr?614:921):640,ram=1620+(S.adas?760:0);
+ const fps=S.adas&&!S.faults.lens?(1000/(S.det.lat+33)).toFixed(1):'–';
+ document.querySelectorAll('.jt').forEach(d=>{if(!d.offsetParent)return;
+  const set=(k,v)=>{const e=d.querySelector(`[data-k="${k}"]`);if(e)e.textContent=v},bar=(k,p)=>{const e=d.querySelector(`[data-k="${k}"]`);if(e)e.style.width=clamp(p,0,100).toFixed(1)+'%'};
+  d.querySelectorAll('[data-lv]').forEach(b=>b.classList.toggle('on',+b.dataset.lv===li));
+  set('lvd',LV[li].d);set('fps',`ADAS about ${fps} fps (est.)`);set('thr',S.thr?'Throttled: CPU above 85 °C':'');
+  S.cpu.forEach((c,i)=>{bar(`c${i}b`,c<0?0:c);set(`c${i}v`,c<0?'off':`${Math.round(c)}% ${f} MHz`)});
+  bar('gb',S.gpu);set('gv',`${Math.round(S.gpu)}% ${g} MHz`);bar('rb',ram/3956*100);set('rv',`${(ram/1024).toFixed(2)} / 3.86 GB`);
+  bar('tb',(S.temp-20)/80*100);set('tv',`${S.temp.toFixed(1)} °C`);
+  bar('pb',S.rails.in/100);set('pv',`${Math.round(S.rails.in)} mW`);bar('pgb',S.rails.gpu/50);set('pgv',`${Math.round(S.rails.gpu)} mW`);bar('pcb',S.rails.cpu/50);set('pcv',`${Math.round(S.rails.cpu)} mW`);
+  const jc=d.querySelector('[data-a="jc"]'),fn=d.querySelector('[data-a="fan"]');
+  jc.classList.toggle('on',S.clocks);jc.textContent=S.clocks?'jetson_clocks on':'jetson_clocks off';fn.classList.toggle('on',S.fan);fn.textContent=S.fan?'Fan on':'Fan off'});
+ $('ubPm').textContent=S.pm===0?'MAXN':'5W';
+ $('ubMenu').querySelectorAll('[data-pm]').forEach(b=>b.classList.toggle('on',+b.dataset.pm===S.pm));
+ $('ubMenu').querySelectorAll('[data-mjc]').forEach(b=>b.classList.toggle('on',(b.dataset.mjc==='1')===S.clocks))}
+function mirrors(){document.querySelectorAll('.mir').forEach(m=>{if(!m.offsetParent||!cv.width)return;
+ const w=m.clientWidth,h=m.clientHeight,dpr=window.devicePixelRatio||1;if(!w||!h)return;
+ if(m.width!==Math.round(w*dpr)||m.height!==Math.round(h*dpr)){m.width=Math.round(w*dpr);m.height=Math.round(h*dpr)}
+ const c=m.getContext('2d'),s=Math.min(m.width/cv.width,m.height/cv.height),dw=cv.width*s,dh=cv.height*s;
+ c.fillStyle='#000';c.fillRect(0,0,m.width,m.height);c.drawImage(cv,(m.width-dw)/2,(m.height-dh)/2,dw,dh)})}
+function clocks(){const n=new Date(),hm=n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+ $('ubClk').textContent=`${n.toLocaleDateString([],{weekday:'short'})} ${hm}`;$('wClk').textContent=`${hm}\n${n.toLocaleDateString()}`}
+$('osU').addEventListener('click',()=>setOS('ub'));$('osW').addEventListener('click',()=>setOS('w'));
+$('ubPm').addEventListener('click',e=>{e.stopPropagation();const m=$('ubMenu');m.hidden=!m.hidden;$('ubPm').setAttribute('aria-expanded',!m.hidden)});
+$('ubMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.pm!=null&&+b.dataset.pm!==S.pm)setPm(+b.dataset.pm);if(b.dataset.mjc!=null&&(b.dataset.mjc==='1')!==S.clocks)setClocks(b.dataset.mjc==='1');$('ubMenu').hidden=true;$('ubPm').setAttribute('aria-expanded','false');rPerf()});
+document.addEventListener('click',e=>{if(!e.target.closest('#ubMenu')&&!$('ubMenu').hidden){$('ubMenu').hidden=true;$('ubPm').setAttribute('aria-expanded','false')}});
+const roDesk=new ResizeObserver(()=>{fit('ub');fit('w')});roDesk.observe($('scrU'));roDesk.observe($('scrW'));
+
+/* ---------- persistence across republish ---------- */
+const H=window.claude?.hot;
+H?.snapshot?.(()=>({pm:S.pm,clocks:S.clocks,fan:S.fan,amb:S.amb,scen:S.scen,setKph:S.setKph,ttcTh:S.ttcTh,adas:S.adas,faults:S.faults,hist:S.cmdHist.slice(-30),os:S.os,ed:{ub:$('ed-ub')?.value,w:$('ed-w')?.value}}));
+function start(d){
+ d=d||{};
+ buildDesk('ub');buildDesk('w');
+ if(d.ed){if(typeof d.ed.ub==='string')$('ed-ub').value=d.ed.ub;if(typeof d.ed.w==='string')$('ed-w').value=d.ed.w}
+ setOS(d.os==='w'?'w':'ub');clocks();
+ if(d.scen&&SC[d.scen]){S.scen=d.scen;$('scn').value=d.scen}
+ if(d.setKph){S.setKph=d.setKph;$('sp').value=d.setKph;$('spO').textContent=d.setKph+' km/h'}
+ if(d.ttcTh){S.ttcTh=d.ttcTh;$('tt').value=d.ttcTh;$('ttO').textContent=d.ttcTh.toFixed(1)+' s'}
+ if(d.amb){S.amb=d.amb;$('amb').value=d.amb;$('ambO').textContent=d.amb+' °C'}
+ if(d.faults)Object.keys(FN).forEach(k=>{S.faults[k]=!!d.faults[k];$('f-'+k).checked=S.faults[k]});
+ if(Array.isArray(d.hist))S.cmdHist=d.hist.slice();S.hi=S.cmdHist.length;
+ print('Ubuntu 18.04.6 LTS · L4T R32.7.4 · NVIDIA Jetson Nano Developer Kit (simulated)','g');
+ print('Type help for commands. A Python session with Jetson.GPIO is already open.','g');
+ ['import Jetson.GPIO as GPIO','GPIO.setmode(GPIO.BOARD)','GPIO.setup(12, GPIO.OUT, initial=GPIO.HIGH)','GPIO.setup(18, GPIO.IN)','GPIO.setup(33, GPIO.OUT)','servo = GPIO.PWM(33, 50)','servo.start(7.5)'].forEach(run);
+ if(typeof d.pm==='number'&&d.pm!==0)setPm(d.pm);
+ if(d.clocks)setClocks(true);
+ if(d.fan===false)setFan(false);else drawFan();
+ if(d.adas===false)setAdas(false);
+ S.cmdHist=Array.isArray(d.hist)?d.hist.slice():S.cmdHist;S.hi=S.cmdHist.length;
+ reset();for(let i=0;i<60;i++)step(0.02);
+ rAll();rRo();rBus();rSys();rLog();
+ let lt=performance.now(),acc=0,ut=0;
+ const loop=now=>{const real=Math.min(0.25,(now-lt)/1000);lt=now;
+  if(S.run){acc+=real*S.spd;let k=0;while(acc>=0.02&&k<400){step(0.02);acc-=0.02;k++}}
+  if(now-ut>120){ut=now;if(S.dirty)rAll();else rHarn();rRo();rBus();rSys();rPerf();clocks()}
+  draw();mirrors();requestAnimationFrame(loop)};
+ requestAnimationFrame(loop);
+}
+H?.ready?H.ready(start):start(H?.data??{});
+}
+</script>
+</body>
+</html>
