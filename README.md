@@ -1,4 +1,4 @@
-# Jetson Nano Simulator Online: JetSim, a virtual NVIDIA Jetson Nano in your browser
+# Jetson Nano Simulator Online: JetSim
 
 **Learn and test the NVIDIA Jetson Nano without the hardware.** JetSim is a free, browser-based Jetson Nano simulator. Practise Jetson.GPIO on the 40-pin header, work with I2C, PWM, UART and CAN bus, use `tegrastats`, `nvpmodel` and `jetson_clocks`, and work on Ubuntu or Windows-over-SSH desktops. You can also run an ADAS emergency-braking demo, and eight guided labs walk you through it all. It is one HTML file: no board, no install, no server.
 
@@ -122,3 +122,8 @@ Built by **James Garapati**, an automotive embedded systems engineer (AUTOSAR, I
 JetSim is an independent educational project, not affiliated with or endorsed by NVIDIA, Canonical or Microsoft. Jetson, Jetson Nano, JetPack and TensorRT are trademarks of NVIDIA Corporation. The Ubuntu and Windows screens are look-alike simulations.
 
 <!-- Keywords: Jetson Nano simulator, Jetson Nano emulator, NVIDIA Jetson simulator online, virtual Jetson Nano, Jetson Nano without hardware, Jetson.GPIO tutorial, Jetson Nano pinout, Jetson Nano GPIO, I2C simulator, CAN bus simulator, SocketCAN tutorial, nvpmodel, jetson_clocks, tegrastats, jtop, embedded Linux training, edge AI education, ADAS AEB simulation, software-defined vehicle, Kuksa VSS demo -->
+
+## Related projects
+
+- [YOLO26 Object Detection Course on Google Colab](https://github.com/jamesembeddedsystems02-star/colab-yolo-object-detection)
+- [Adaptive AUTOSAR over Ethernet: SOME/IP Radar Demo (C++17)](https://github.com/jamesembeddedsystems02-star/adaptive-autosar-)
